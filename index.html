@@ -117,6 +117,8 @@ table{border-collapse:collapse;width:100%}
 .page .sig{margin-top:auto;padding-top:30px;display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:24px;text-align:center;font-size:12.5px}
 .page .sig div{padding-top:46px;border-bottom:1px dotted #777;margin-bottom:4px}
 .page .rcv{margin-top:auto;padding-top:24px;font-size:13px;font-weight:600}.page .rcv span,.page .en2{font-weight:400;color:#555;font-size:12px}
+.page .pgn{font-size:12px;color:#555;margin-top:4px}.page .more{text-align:right;font-size:12px;color:#555;margin-top:6px}
+.scaler .page+.page{margin-top:16px}
 .page .pay{margin-top:10px;font-size:12.5px}
 #stage{position:fixed;left:-20000px;top:0}
 #printArea{display:none}
@@ -459,14 +461,14 @@ function drawRows(){$('#rows').innerHTML=cur.items.map(rowHtml).join('')}
 function upd(){
   const s=S.settings,c=calc(cur,cur.vatRate);
   $('#tots').innerHTML=`<div class="tot"><span>รวมเป็นเงิน</span><span>${money(c.sub)}</span></div>${+cur.discount?`<div class="tot"><span>หลังหักส่วนลด</span><span>${money(c.after)}</span></div>`:''}${cur.vatMode!=='none'?`<div class="tot"><span>มูลค่าก่อนภาษี</span><span>${money(c.base)}</span></div><div class="tot"><span>VAT ${cur.vatRate}%</span><span>${money(c.vat)}</span></div>`:''}<div class="tot big"><span>ยอดรวมทั้งสิ้น</span><span>${money(c.total)}</span></div>${c.wht?`<div class="tot"><span>หัก ณ ที่จ่าย ${cur.wht}%</span><span>${money(c.wht)}</span></div><div class="tot"><b>ยอดชำระ</b><b>${money(c.net)}</b></div>`:''}<p class="small" style="margin:6px 0 0">${bahtText(c.total)}</p>`;
-  $('#scaler').innerHTML=pageHtml(cur,'ต้นฉบับ');
-  fit();
+  clearTimeout(pvT);pvT=setTimeout(()=>{if(!$('#scaler'))return;$('#scaler').innerHTML=paginate(cur,'ต้นฉบับ').join('');fit()},120);
   $('#dirty').textContent=dirty?'● ยังไม่บันทึก':'';
 }
-function fit(){const p=$('#prev'),sc=$('#scaler');if(!p||!sc)return;const w=p.clientWidth-32,k=Math.min(1,w/794);sc.style.transform=`scale(${k})`;sc.style.height='0';const h=sc.firstElementChild.offsetHeight;p.style.height=(h*k+32)+'px'}
+let pvT;
+function fit(){const p=$('#prev'),sc=$('#scaler');if(!p||!sc||!sc.firstElementChild)return;const w=p.clientWidth-32,k=Math.min(1,w/794);sc.style.transform=`scale(${k})`;sc.style.height='';const h=sc.offsetHeight;p.style.height=(h*k+32)+'px'}
 const ro=new ResizeObserver(()=>fit());ro.observe(document.body);
 
-function pageHtml(d,copy){
+function pageHtml(d,copy,o={}){
   const s=S.settings,T=TYPES[d.type],c=calc(d,d.vatRate),cu=d.customer;
   const tax=d.type==='TX';
   const dn=d.type==='DN',billing=dn&&+d.dnTitle>0;
@@ -479,20 +481,21 @@ function pageHtml(d,copy){
   if(d.type==='QT'){info.push(nd?['ยืนราคา',d.validDays+' วัน']:['ยืนราคาถึง',thDate(addDays(d.date,d.validDays))]);if(+d.credit)info.push(['เครดิต',d.credit+' วัน'])}
   if((tax||billing)&&+d.credit)info.push(nd?['เครดิต',d.credit+' วัน']:['ครบกำหนด',thDate(addDays(d.date,d.credit))]);
   if(d.type==='RC')info.push(['ชำระโดย',d.payMethod]);
-  const items=d.items.filter(i=>i.desc||+i.price);
+  const items=o.items||d.items.filter(i=>i.desc||+i.price).map((x,i)=>[x,i]),last=o.last!==false;
   const showPrice=!(d.type==='DN'&&d.hidePrice);
   return `<div class="page" style="--n:${sig.length}">
   <div class="top"><div class="co">${s.logo?`<img src="${esc(s.logo)}" alt="" style="max-width:${(LOGO[s.logoSize]||LOGO.L)[0]}px;max-height:${(LOGO[s.logoSize]||LOGO.L)[1]}px">`:''}<div><b>${esc(s.name||'ชื่อบริษัทของคุณ')}</b><div>${esc(s.address).replace(/\n/g,'<br>')}</div>
   <div>${[s.taxId&&'เลขประจำตัวผู้เสียภาษี '+s.taxId,branchTxt(s.branch)].filter(Boolean).map(esc).join(' · ')}</div>
   <div>${[s.phone&&'โทร '+s.phone,s.email,s.website].filter(Boolean).map(esc).join(' · ')}</div></div></div>
-  <div class="ttl"><h1 style="${title.length>14?'font-size:21px;white-space:nowrap':''}">${title}</h1><div class="en" style="${en.length>24?'font-size:11.5px;letter-spacing:.2px':''}">${en}</div>${copy?`<div class="orig">${copy}</div>`:''}</div></div>
+  <div class="ttl"><h1 style="${title.length>14?'font-size:21px;white-space:nowrap':''}">${title}</h1><div class="en" style="${en.length>24?'font-size:11.5px;letter-spacing:.2px':''}">${en}</div>${copy?`<div class="orig">${copy}</div>`:''}${o.pgs>1?`<div class="pgn">หน้า ${o.pg}/${o.pgs}</div>`:''}</div></div>
   <div class="boxes"><div class="box"><div style="color:#666;font-size:12px">${d.type==='QT'?'เสนอราคาแก่':d.type==='DN'?([1,2].includes(+d.dnTitle)?'ลูกค้า':'ส่งถึง'):'ลูกค้า'}</div><b style="font-size:14.5px">${esc(cu.name||'—')}</b>
   <div>${esc(cu.address).replace(/\n/g,'<br>')}</div>
   ${cu.taxId||tax?`<div>เลขประจำตัวผู้เสียภาษี ${esc(cu.taxId||'-')}${cu.branch?' · '+esc(branchTxt(cu.branch)):''}</div>`:''}
   ${cu.contact||cu.phone?`<div>${[cu.contact&&'ติดต่อ '+cu.contact,cu.phone&&'โทร '+cu.phone].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div>
   <div class="box">${info.map(x=>`<div><span class="k">${x[0]}</span> <b>${esc(x[1])}</b></div>`).join('')}</div></div>
   <table class="items"><thead><tr><th class="c" style="width:40px">ลำดับ</th><th>รายละเอียด</th><th class="r" style="width:70px">จำนวน</th><th style="width:60px">หน่วย</th>${showPrice?`<th class="r" style="width:100px">ราคา/หน่วย</th><th class="r" style="width:110px">จำนวนเงิน</th>`:''}</tr></thead>
-  <tbody>${items.map((i,n)=>`<tr><td class="c">${n+1}</td><td style="white-space:pre-wrap">${esc(i.desc)}</td><td class="r">${(+i.qty||0).toLocaleString('th-TH')}</td><td>${esc(i.unit)}</td>${showPrice?`<td class="r">${money(i.price)}</td><td class="r">${money((+i.qty||0)*(+i.price||0))}</td>`:''}</tr>`).join('')||'<tr><td colspan="6" style="color:#999;text-align:center;padding:20px">ยังไม่มีรายการ</td></tr>'}</tbody></table>
+  <tbody>${items.map(([i,n])=>`<tr><td class="c">${n+1}</td><td style="white-space:pre-wrap">${esc(i.desc)}</td><td class="r">${(+i.qty||0).toLocaleString('th-TH')}</td><td>${esc(i.unit)}</td>${showPrice?`<td class="r">${money(i.price)}</td><td class="r">${money((+i.qty||0)*(+i.price||0))}</td>`:''}</tr>`).join('')||'<tr><td colspan="6" style="color:#999;text-align:center;padding:20px">ยังไม่มีรายการ</td></tr>'}</tbody></table>
+  ${last?`
   ${showPrice?`<div class="sum"><div><div class="words">(${bahtText(c.total)})</div>
   ${(d.type==='QT'||billing)&&s.bank?`<div class="pay"><b>การชำระเงิน</b><br>${esc(s.bank).replace(/\n/g,'<br>')}</div>`:''}</div>
   <table><tr><td>รวมเป็นเงิน</td><td>${money(c.sub)}</td></tr>
@@ -503,8 +506,25 @@ function pageHtml(d,copy){
   ${d.note?`<div class="rem"><b>หมายเหตุ</b><br>${esc(d.note)}</div>`:''}
   ${tax?`<div class="rcv">ได้รับของตามรายการข้างบนไว้ถูกต้องเรียบร้อยแล้ว<br><span>Received the above goods in good order and condition</span></div>
   <div class="sig" style="--n:3;margin-top:0;padding-top:4px">${[['ผู้รับของ','Receiver By'],['ผู้ส่งของ','Delivery By'],['ผู้มีอำนาจลงนาม',"Authorized's Signature"]].map(x=>`<section><div></div>${x[0]}<br><span class="en2">${x[1]}</span><br>วันที่ ......../......../........</section>`).join('')}</div>`:
-  `<div class="sig">${sig.map((x,i)=>`<section><div>${i===0&&s.signer?'':''}</div>(${i===0&&s.signer?esc(s.signer):'.................................................'})<br>${x}<br>วันที่ ......../......../........</section>`).join('')}</div>`}
+  `<div class="sig">${sig.map((x,i)=>`<section><div>${i===0&&s.signer?'':''}</div>(${i===0&&s.signer?esc(s.signer):'.................................................'})<br>${x}<br>วันที่ ......../......../........</section>`).join('')}</div>`}`:`<div class="more">มีต่อหน้าถัดไป</div>`}
   </div>`;
+}
+
+function paginate(d,copy){
+  const st=$('#stage'),all=d.items.filter(i=>i.desc||+i.price).map((x,i)=>[x,i]),n=all.length;
+  const fits=o=>{st.innerHTML=pageHtml(d,copy,{...o,pg:9,pgs:9});const el=st.firstElementChild;el.style.minHeight='0';return el.offsetHeight<=1123};
+  let out=[];
+  if(!n||fits({items:all}))out=[{items:all}];
+  else{let a=0;
+    while(a<n){
+      if(fits({items:all.slice(a)})){out.push({items:all.slice(a)});break}
+      let k=a+1;while(k<n&&fits({items:all.slice(a,k+1),last:false}))k++;
+      if(k>=n)k=Math.max(a+1,n-3);
+      out.push({items:all.slice(a,k),last:false});a=k;
+      if(out.length>60)break;
+    }}
+  st.innerHTML='';
+  return out.map((o,i)=>pageHtml(d,copy,{...o,pg:i+1,pgs:out.length}));
 }
 
 /* ---------- PDF ---------- */
@@ -515,14 +535,16 @@ async function makePdf(d){
   await document.fonts.ready;
   const st=$('#stage'),pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});let first=true;
   for(const label of ['ต้นฉบับ','สำเนา']){
-    st.innerHTML=pageHtml(d,label);
-    const el=st.firstElementChild,cv=await window.html2canvas(el,{scale:2,backgroundColor:'#fff',width:794,windowWidth:794});
+    for(const ph of paginate(d,label)){
+    st.innerHTML=ph;
+    const el=st.firstElementChild,cv=await window.html2canvas(el,{scale:2,backgroundColor:'#fff',width:794,height:1123,windowWidth:794});
     const pagePx=Math.round(1123*2);
     for(let y=0;y<cv.height-4;y+=pagePx){
       const h=Math.min(pagePx,cv.height-y),c=document.createElement('canvas');c.width=cv.width;c.height=pagePx;
       const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
       if(!first)pdf.addPage();first=false;
       pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    }
     }
   }
   st.innerHTML='';
@@ -556,7 +578,7 @@ document.addEventListener('click',async e=>{
     t.disabled=true;t.textContent='กำลังสร้าง PDF…';
     try{const b=await makePdf(cur);await saveFile(cur.no+'.pdf',b)}catch(err){toast(err.message||'สร้าง PDF ไม่สำเร็จ')}
     t.disabled=false;t.textContent='ดาวน์โหลด PDF';return}
-  if(t.id==='prn'){if(dirty||cur._new){if(!await saveDoc())return}$('#printArea').innerHTML=pageHtml(cur,'ต้นฉบับ')+pageHtml(cur,'สำเนา');setTimeout(()=>window.print(),300);return}
+  if(t.id==='prn'){if(dirty||cur._new){if(!await saveDoc())return}$('#printArea').innerHTML=paginate(cur,'ต้นฉบับ').join('')+paginate(cur,'สำเนา').join('');setTimeout(()=>window.print(),300);return}
   const cv=t.closest('[data-conv]');if(cv){if(dirty&&!await saveDoc())return;cur=convert(cur,cv.dataset.conv);dirty=true;render();toast('สร้างจากเอกสารเดิมแล้ว ตรวจสอบแล้วกดบันทึก');return}
   if(t.id==='dup'){const c=JSON.parse(JSON.stringify(cur));Object.assign(c,{id:uid(),no:'',date:today(),_new:true,status:STAT[c.type][0],sourceId:''});cur=c;dirty=true;render();toast('ทำสำเนาแล้ว ยังไม่ได้บันทึก');return}
   if(t.id==='delDoc'){if(Date.now()-(t._arm||0)>4000){t._arm=Date.now();t.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del('docs',cur.id);dirty=false;toast('ลบเอกสารแล้ว');setView('docs');return}
