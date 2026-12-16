@@ -119,6 +119,10 @@ table{border-collapse:collapse;width:100%}
 .page .rcv{margin-top:auto;padding-top:24px;font-size:13px;font-weight:600}.page .rcv span,.page .en2{font-weight:400;color:#555;font-size:12px}
 .page .pgn{font-size:12px;color:#555;margin-top:4px}.page .more{text-align:right;font-size:12px;color:#555;margin-top:6px}
 .scaler .page+.page{margin-top:16px}
+.page .paybox{margin-top:auto;padding-top:20px;font-size:14px}.page .paybox>div{display:flex;align-items:flex-end;gap:14px 26px;margin-bottom:14px;flex-wrap:wrap}
+.page .paybox b{font-weight:700}.page .pb{display:inline-flex;align-items:center;gap:6px;margin-right:22px}.page .pb i{display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #111;font-style:normal;font-weight:700;font-size:13px;line-height:1}
+.page .pl{display:inline-flex;align-items:flex-end;gap:6px}.page .pl u{display:inline-block;border-bottom:1px dotted #333;height:1px;margin-bottom:4px}
+.page .paybox+.sig{margin-top:0;padding-top:10px}
 .page .pay{margin-top:10px;font-size:12.5px}
 #stage{position:fixed;left:-20000px;top:0}
 #printArea{display:none}
@@ -393,7 +397,7 @@ function nextNo(type,date){
 }
 function blankDoc(type){
   const s=S.settings;
-  return{id:uid(),type,no:'',date:today(),customer:{name:'',address:'',taxId:'',branch:'',phone:'',contact:''},ref:'',items:[{desc:'',qty:1,unit:'',price:0}],discount:0,vatMode:'ex',vatRate:+s.vatRate||7,wht:0,note:s.footer||'',status:STAT[type][0],validDays:+s.validDays||30,credit:0,payMethod:'โอนเงิน',combo:false,noDate:!!s.noDate,_new:true};
+  return{id:uid(),type,no:'',date:today(),customer:{name:'',address:'',taxId:'',branch:'',phone:'',contact:''},ref:'',items:[{desc:'',qty:1,unit:'',price:0}],discount:0,vatMode:'ex',vatRate:+s.vatRate||7,wht:0,note:s.footer||'',status:STAT[type][0],validDays:+s.validDays||30,credit:0,payMethod:'',combo:false,noDate:!!s.noDate,_new:true};
 }
 function convert(src,type){
   const d=blankDoc(type);
@@ -423,7 +427,7 @@ function vEdit(){
       ${d.type==='TX'?`<div class="g2"><div class="f"><label for="e_credit">ครบกำหนดชำระ (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div><div class="f" style="align-self:end"><label class="chk"><input type="checkbox" id="e_combo" data-b="combo" data-c>รวมเป็นใบกำกับภาษี/ใบเสร็จรับเงิน</label></div></div>`:''}
       ${d.type==='DN'?`<div class="g2"><div class="f"><label for="e_dnt">ชื่อเอกสาร</label><select id="e_dnt" data-b="dnTitle" data-n>${DNT.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('')}</select></div><div class="f"><label for="e_credit">ครบกำหนดชำระ (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div></div>`:''}
       ${d.type==='DN'?`<label class="chk"><input type="checkbox" id="e_hideprice" data-b="hidePrice" data-c>ไม่แสดงราคาบนใบส่งของ (แสดงแค่รายการและจำนวน)</label>`:''}
-      ${d.type==='RC'?`<div class="f"><label for="e_pay">ชำระโดย</label><select id="e_pay" data-b="payMethod">${['เงินสด','โอนเงิน','เช็ค','บัตรเครดิต'].map(x=>`<option>${x}</option>`).join('')}</select></div>`:''}
+      ${d.type==='RC'?`<div class="f"><label for="e_pay">ชำระโดย</label><select id="e_pay" data-b="payMethod"><option value="">ไม่ติ๊ก (ติ๊กเองด้วยมือ)</option>${['เงินสด','เงินโอน','เช็ค','ดร๊าฟ'].map(x=>`<option>${x}</option>`).join('')}</select></div>`:''}
     </div>
     <div class="card"><h3>ลูกค้า</h3>
       <div class="f csearch"><label for="e_cq">ค้นหาลูกค้าที่บันทึกไว้</label><input id="e_cq" placeholder="พิมพ์ชื่อ เลขผู้เสียภาษี หรือเบอร์โทร" autocomplete="off"><div id="e_cres" class="cres" role="listbox"></div></div>
@@ -474,6 +478,15 @@ function ensureLogo(){const src=S.settings.logo||'';if(!src||LD.src===src)return
 function logoImg(s){const [mw,mh]=LOGO[s.logoSize]||LOGO.L;let st=`max-width:${mw}px;max-height:${mh}px`;
   if(LD.src===s.logo&&LD.w){const k=Math.min(mw/LD.w,mh/LD.h,1);st=`width:${Math.round(LD.w*k)}px;height:${Math.round(LD.h*k)}px`}
   return `<img src="${esc(s.logo)}" alt="" style="${st}">`}
+function payBox(d){
+  const pm=d.payMethod==='โอนเงิน'?'เงินโอน':d.payMethod;
+  const bx=l=>`<span class="pb"><i>${pm===l?'✓':''}</i>${l}</span>`;
+  const ln=(l,w)=>`<span class="pl">${l}<u style="width:${w}px"></u></span>`;
+  return `<div class="paybox"><div><b>ชำระโดย</b>${['เงินสด','เงินโอน','เช็ค','ดร๊าฟ'].map(bx).join('')}</div>
+  <div>${ln('เลขที่เช็ค/ดร๊าฟ',220)}${ln('ลงวันที่',170)}</div>
+  <div>${ln('ธนาคาร',240)}${ln('สาขา',190)}</div>
+  <div>${ln('จำนวนเงิน',230)}${ln('ผู้รับเงิน',200)}</div></div>`;
+}
 function pageHtml(d,copy,o={}){
   const s=S.settings,T=TYPES[d.type],c=calc(d,d.vatRate),cu=d.customer;
   const tax=d.type==='TX';
@@ -486,7 +499,6 @@ function pageHtml(d,copy,o={}){
   if(d.ref)info.push(['อ้างอิง',d.ref]);
   if(d.type==='QT'){info.push(nd?['ยืนราคา',d.validDays+' วัน']:['ยืนราคาถึง',thDate(addDays(d.date,d.validDays))]);if(+d.credit)info.push(['เครดิต',d.credit+' วัน'])}
   if((tax||billing)&&+d.credit)info.push(nd?['เครดิต',d.credit+' วัน']:['ครบกำหนด',thDate(addDays(d.date,d.credit))]);
-  if(d.type==='RC')info.push(['ชำระโดย',d.payMethod]);
   const items=o.items||d.items.filter(i=>i.desc||+i.price).map((x,i)=>[x,i]),last=o.last!==false;
   const showPrice=!(d.type==='DN'&&d.hidePrice);
   return `<div class="page" style="--n:${sig.length}">
@@ -512,7 +524,7 @@ function pageHtml(d,copy,o={}){
   ${d.note?`<div class="rem"><b>หมายเหตุ</b><br>${esc(d.note)}</div>`:''}
   ${tax?`<div class="rcv">ได้รับของตามรายการข้างบนไว้ถูกต้องเรียบร้อยแล้ว<br><span>Received the above goods in good order and condition</span></div>
   <div class="sig" style="--n:3;margin-top:0;padding-top:4px">${[['ผู้รับของ','Receiver By'],['ผู้ส่งของ','Delivery By'],['ผู้มีอำนาจลงนาม',"Authorized's Signature"]].map(x=>`<section><div></div>${x[0]}<br><span class="en2">${x[1]}</span><br>วันที่ ......../......../........</section>`).join('')}</div>`:
-  `<div class="sig">${sig.map((x,i)=>`<section><div>${i===0&&s.signer?'':''}</div>(${i===0&&s.signer?esc(s.signer):'.................................................'})<br>${x}<br>วันที่ ......../......../........</section>`).join('')}</div>`}`:`<div class="more">มีต่อหน้าถัดไป</div>`}
+  `${d.type==='RC'?payBox(d):''}<div class="sig">${sig.map((x,i)=>`<section><div>${i===0&&s.signer?'':''}</div>(${i===0&&s.signer?esc(s.signer):'.................................................'})<br>${x}<br>วันที่ ......../......../........</section>`).join('')}</div>`}`:`<div class="more">มีต่อหน้าถัดไป</div>`}
   </div>`;
 }
 
