@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบออกเอกสารขาย</title>
+<meta name="claude:search" content="A Thai-language sales document app for issuing quotations, receipts, delivery notes and tax invoices. People add customers and products, fill in line items, and the page works out 7% VAT, withholding tax and the amount in Thai words, then downloads an A4 PDF. Quotations convert into the other documents with running numbers. It resembles a small-business invoicing or billing tool.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ออกเอกสาร">
+<meta name="theme-color" content="#13242e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eef1);--mute:light-dark(#5b6b73,#9fb2ba);--line:light-dark(#dfe3d6,#24404c);--sea:light-dark(#bfe3ee,#1d4352);--band:#13242e;--acc:#d6127e;--brown:#a8551b;--ok:#1d7a4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+header{background:var(--band);color:#f3f6f1}
+.hin{max-width:1400px;margin:auto;padding:14px 20px 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px}
+.brand{font-weight:700;font-size:22px;padding-bottom:12px;display:flex;align-items:center;gap:10px}
+.brand i{width:14px;height:14px;background:var(--acc);border-radius:3px;display:inline-block}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#c9d6db;padding:10px 16px;min-height:44px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:500}
+nav button.on{background:var(--bg);color:var(--ink)}
+nav button:hover:not(.on){color:#fff}
+.sync{margin-left:auto;font-size:13px;color:#9fb2ba;padding-bottom:12px}
+main{max-width:1400px;margin:auto;padding:20px}
+h1{font-size:32px;line-height:1.1;margin:4px 0 14px}
+h2{font-size:20px;margin:22px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;text-decoration:none}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.dark{background:var(--band);border-color:var(--band);color:#fff}
+.btn.danger{color:#c1121f}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.newrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.newrow button{text-align:left;padding:16px;border-radius:14px;border:0;cursor:pointer;color:#13242e;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.newrow b{font-size:19px}.newrow small{font-size:13px;opacity:.75}
+.newrow button:hover{outline:2px solid var(--band)}
+@media(max-width:800px){.newrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer}
+.chip.on{background:var(--band);color:#fff;border-color:var(--band)}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;width:100%;min-height:44px}
+textarea{min-height:64px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.f{margin-bottom:10px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+table{border-collapse:collapse;width:100%}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:10px 12px;border-bottom:1px solid var(--line)}
+.list td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.list tr:last-child td{border-bottom:0}
+.list tbody tr{cursor:pointer}.list tbody tr:hover{background:var(--sea)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;color:#13242e;font-weight:500;white-space:nowrap}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+.note{background:var(--sea);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.ed{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1000px){.ed{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:16px}
+.items .it{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 100px 36px;gap:6px;margin-bottom:6px;align-items:start}
+.items .it input{padding:7px 8px}
+.items .hd{font-size:12px;color:var(--mute)}
+.x{border:0;background:none;cursor:pointer;min-height:44px;font-size:20px;color:var(--mute)}
+.x:hover{color:#c1121f}
+.tot{display:flex;justify-content:space-between;padding:3px 0}
+.tot.big{font-weight:700;font-size:19px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.prevwrap{position:sticky;top:12px}
+.prev{background:light-dark(#d9ddd2,#091318);border-radius:14px;padding:16px;overflow:hidden}
+.scaler{transform-origin:top left}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--band);color:#fff;padding:12px 20px;border-radius:12px;z-index:9;box-shadow:0 6px 24px #0004;max-width:90vw}
+.small{font-size:13px;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);margin:6px 0}
+.chk input{width:20px;height:20px;min-height:0}
+.dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:8;padding:16px}
+.dlg>div{background:var(--panel);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90vh;overflow:auto}
+/* paper */
+.page{width:794px;min-height:1123px;background:#fff;color:#111;font:14px/1.45 Sarabun,"IBM Plex Sans Thai",sans-serif;padding:44px 48px 40px;position:relative;display:flex;flex-direction:column}
+.page .top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+.page .co{display:flex;gap:14px}
+.page .co img{max-width:110px;max-height:80px;object-fit:contain}
+.page .co b{font-size:17px;display:block}
+.page .co div{font-size:12.5px;color:#333}
+.page .ttl{text-align:right}
+.page .ttl h1{font-size:26px;margin:0;color:#13242e;line-height:1.15}
+.page .ttl .en{font-size:13px;letter-spacing:.5px;color:#555}
+.page .orig{display:inline-block;margin-top:6px;border:1.5px solid #13242e;padding:1px 10px;font-weight:600;font-size:13px}
+.page .boxes{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin:20px 0 14px}
+.page .box{border:1px solid #b9bfc3;border-radius:6px;padding:8px 12px;font-size:13px}
+.page .box .k{color:#666;display:inline-block;min-width:92px}
+.page table.items{width:100%;border-collapse:collapse;font-size:13px}
+.page table.items th{background:#13242e;color:#fff;font-weight:600;padding:7px 8px;text-align:left}
+.page table.items td{padding:6px 8px;border-bottom:1px solid #e2e5e7;vertical-align:top}
+.page table.items .r{text-align:right;white-space:nowrap}
+.page table.items .c{text-align:center}
+.page .sum{display:grid;grid-template-columns:1fr 290px;gap:16px;margin-top:10px}
+.page .words{background:#eef6f9;border-radius:6px;padding:8px 12px;font-weight:600;align-self:start}
+.page .sum table{width:100%;font-size:13px}
+.page .sum td{padding:3px 0}.page .sum td:last-child{text-align:right}
+.page .sum tr.g td{border-top:1.5px solid #13242e;font-weight:700;font-size:15px;padding-top:6px}
+.page .rem{margin-top:14px;font-size:12.5px;white-space:pre-wrap}
+.page .sig{margin-top:auto;padding-top:30px;display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:24px;text-align:center;font-size:12.5px}
+.page .sig div{padding-top:46px;border-bottom:1px dotted #777;margin-bottom:4px}
+.page .pay{margin-top:10px;font-size:12.5px}
+#stage{position:fixed;left:-20000px;top:0}
+#printArea{display:none}
+@media print{@page{size:A4;margin:0}body{background:#fff}header,main,.toast,.dlg,#stage{display:none!important}#printArea{display:block}#printArea .page{break-after:page;min-height:296mm;width:210mm}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="hin">
+  <div class="brand"><i></i>ออกเอกสารขาย</div>
+  <nav id="nav">
+    <button data-v="docs" class="on">เอกสาร</button>
+    <button data-v="customers">ลูกค้า</button>
+    <button data-v="products">สินค้า/บริการ</button>
+    <button data-v="settings">ตั้งค่าบริษัท</button>
+  </nav>
+  <div class="sync" id="sync">กำลังเชื่อมต่อที่เก็บข้อมูล…</div>
+</div></header>
+<main id="app"><p class="small">กำลังโหลด…</p></main>
+<div id="stage"></div><div id="printArea"></div>
+<script>
+{
+const TYPES={
+  QT:{th:'ใบเสนอราคา',en:'QUOTATION',col:'#bfe3ee',sig:['ผู้เสนอราคา','ผู้อนุมัติสั่งซื้อ']},
+  DN:{th:'ใบส่งของ',en:'DELIVERY NOTE',col:'#f3d9a6',sig:['ผู้ส่งของ','ผู้รับของ']},
+  TX:{th:'ใบกำกับภาษี',en:'TAX INVOICE',col:'#f5c0dc',sig:['ผู้รับเงิน / ผู้ออกเอกสาร','ผู้มีอำนาจลงนาม']},
+  RC:{th:'ใบเสร็จรับเงิน',en:'RECEIPT',col:'#c9e8c4',sig:['ผู้รับเงิน','ผู้จ่ายเงิน']}
+};
+const ORDER=['QT','DN','TX','RC'];
+const MON=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const STAT={QT:['รอตอบรับ','อนุมัติแล้ว','ไม่อนุมัติ'],DN:['ส่งแล้ว'],TX:['ยังไม่ชำระ','ชำระแล้ว'],RC:['ชำระแล้ว']};
+const DEF_SET={name:'',address:'',taxId:'',branch:'สำนักงานใหญ่',phone:'',email:'',website:'',logo:'',bank:'',signer:'',vatRate:7,validDays:30,prefix:{QT:'QT',DN:'DN',TX:'TX',RC:'RC'},footer:''};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round((+n+Number.EPSILON)*100)/100;
+const money=n=>(+n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{const [y,m,d]=(s||today()).split('-').map(Number);return new Date(y,m-1,d)};
+const thDate=s=>{if(!s)return'';const d=pd(s);return d.getDate()+' '+MON[d.getMonth()]+' '+(d.getFullYear()+543)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+(+n||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ---------- baht text ---------- */
+const DG=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'],PS=['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+function read6(s){s=s.replace(/^0+/,'');let o='';const L=s.length;for(let i=0;i<L;i++){const d=+s[i],p=L-1-i;if(!d)continue;if(p===1&&d===1)o+='สิบ';else if(p===1&&d===2)o+='ยี่สิบ';else if(p===0&&d===1&&L>1)o+='เอ็ด';else o+=DG[d]+PS[p]}return o}
+function readNum(s){s=s.replace(/^0+/,'');if(!s)return'';if(s.length>6){const h=s.slice(0,-6),t=s.slice(-6);return readNum(h)+'ล้าน'+read6(t)}return read6(s)}
+function bahtText(n){n=r2(Math.abs(+n||0));const b=Math.floor(n),st=Math.round((n-b)*100);let o='';if(b)o=readNum(String(b))+'บาท';if(st)o+=readNum(String(st))+'สตางค์';else o=(o||'ศูนย์บาท')+'ถ้วน';return o}
+
+/* ---------- calc ---------- */
+function calc(d,rate){
+  rate=(+rate||0)/100;
+  const sub=r2(d.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0));
+  const after=r2(sub-(+d.discount||0));
+  let base,vat,total;
+  if(d.vatMode==='in'){total=after;base=r2(after/(1+rate));vat=r2(total-base)}
+  else if(d.vatMode==='none'){base=after;vat=0;total=after}
+  else{base=after;vat=r2(after*rate);total=r2(after+vat)}
+  const wht=r2(base*(+d.wht||0)/100);
+  return{sub,after,base,vat,total,wht,net:r2(total-wht)};
+}
+
+/* ---------- storage ---------- */
+let db=null,mode='wait';
+const STANDALONE=!(window.claude&&window.claude.use);
+const S={settings:{...DEF_SET},docs:[],customers:[],products:[]};
+const LK='sq-data-v1';
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j){Object.assign(S,j);S.settings={...DEF_SET,...j.settings,prefix:{...DEF_SET.prefix,...(j.settings||{}).prefix}}}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){toast('บันทึกในเบราว์เซอร์ไม่ได้')}}
+async function put(col,obj){
+  const arr=S[col],i=arr.findIndex(x=>x.id===obj.id);if(i<0)arr.push(obj);else arr[i]=obj;
+  if(db){try{await db.doc(col+'/'+obj.id).set(obj)}catch(e){toast('บันทึกไม่สำเร็จ: '+(e.message||e));throw e}}else saveLocal();
+}
+async function del(col,id){
+  S[col]=S[col].filter(x=>x.id!==id);
+  if(db){try{await db.doc(col+'/'+id).delete()}catch(e){toast('ลบไม่สำเร็จ');throw e}}else saveLocal();
+}
+async function putSettings(){
+  if(db){try{await db.doc('settings/company').set(S.settings)}catch(e){toast('บันทึกไม่สำเร็จ');throw e}}else saveLocal();
+}
+async function connect(){
+  let d=null;
+  if(!STANDALONE)try{
+    const c=window.claude;
+    if(c&&c.use)d=await Promise.race([c.use('db'),new Promise(r=>setTimeout(()=>r("timeout"),10000))]);
+  }catch(e){d=null}
+  if(d&&d!=='timeout'){
+    try{
+      const [st,dc,cu,pr]=await Promise.all([db_get(d,'settings/company'),d.collection('docs').get(),d.collection('customers').get(),d.collection('products').get()]);
+      db=d;mode='db';
+      if(st)S.settings={...DEF_SET,...st,prefix:{...DEF_SET.prefix,...(st.prefix||{})}};
+      S.docs=dc.docs.map(x=>x.data());S.customers=cu.docs.map(x=>x.data());S.products=pr.docs.map(x=>x.data());
+      $('#sync').textContent='บันทึกบนคลาวด์ · ใช้ได้ทุกอุปกรณ์';
+    }catch(e){fallback('เชื่อมต่อคลาวด์ไม่ได้ · บันทึกในเบราว์เซอร์นี้')}
+  }else fallback(STANDALONE?'เวอร์ชันใช้งานในเครื่อง · ข้อมูลอยู่ในเบราว์เซอร์นี้':'บันทึกในเบราว์เซอร์นี้เท่านั้น');
+  render();
+}
+async function db_get(d,p){const s=await d.doc(p).get();return s.exists?s.data():null}
+function fallback(msg){mode='local';loadLocal();$('#sync').textContent=msg}
+
+/* ---------- ui state ---------- */
+let view='docs',filter='ALL',q='',cur=null,dirty=false;
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='docs')));render();scrollTo(0,0)}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(view==='edit'&&dirty&&!leaveOk())return;setView(b.dataset.v)});
+let leaveArm=0;
+function leaveOk(){if(Date.now()-leaveArm<4000){dirty=false;return true}leaveArm=Date.now();toast('ยังไม่ได้บันทึก กดอีกครั้งเพื่อออกโดยไม่บันทึก');return false}
+
+function render(){
+  if(mode==='wait')return;
+  const a=$('#app');
+  if(view==='docs')a.innerHTML=vDocs();
+  else if(view==='customers')a.innerHTML=vList('customers');
+  else if(view==='products')a.innerHTML=vList('products');
+  else if(view==='settings')a.innerHTML=vSettings();
+  else if(view==='edit'){a.innerHTML=vEdit();fillEdit()}
+}
+
+/* ---------- docs list ---------- */
+function vDocs(){
+  const s=S.settings;
+  const counts={ALL:S.docs.length};ORDER.forEach(t=>counts[t]=S.docs.filter(d=>d.type===t).length);
+  let rows=S.docs.filter(d=>filter==='ALL'||d.type===filter);
+  if(q){const k=q.toLowerCase();rows=rows.filter(d=>(d.no+' '+d.customer.name).toLowerCase().includes(k))}
+  rows.sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
+  return `${!s.name?`<div class="note">เริ่มต้นด้วยการกรอกข้อมูลบริษัท (ชื่อ ที่อยู่ เลขผู้เสียภาษี) ในหน้า <a href="#" data-go="settings">ตั้งค่าบริษัท</a> เพื่อให้ขึ้นบนหัวเอกสาร</div>`:''}
+  <h1>สร้างเอกสารใหม่</h1>
+  <div class="newrow">${ORDER.map(t=>`<button data-new="${t}" style="background:${TYPES[t].col}"><b>${TYPES[t].th}</b><small>${TYPES[t].en}</small></button>`).join('')}</div>
+  <h2>เอกสารทั้งหมด</h2>
+  <div class="bar">${['ALL',...ORDER].map(t=>`<button class="chip ${filter===t?'on':''}" data-f="${t}">${t==='ALL'?'ทั้งหมด':TYPES[t].th} (${counts[t]})</button>`).join('')}
+  <input id="q" placeholder="ค้นหาเลขที่ หรือชื่อลูกค้า" value="${esc(q)}" style="max-width:280px;margin-left:auto"></div>
+  <div class="list">${rows.length?`<table class="stack"><thead><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ลูกค้า</th><th class="num">ยอดสุทธิ</th><th>สถานะ</th></tr></thead><tbody>
+  ${rows.map(d=>{const c=calc(d,d.vatRate??s.vatRate);return `<tr data-open="${esc(d.id)}"><td><b>${esc(d.no)}</b></td><td><span class="tag" style="background:${TYPES[d.type].col}">${TYPES[d.type].th}</span></td><td>${thDate(d.date)}</td><td>${esc(d.customer.name)}</td><td class="num">${money(c.total)}</td><td>${esc(d.status||'')}</td></tr>`}).join('')}
+  </tbody></table>`:`<div class="empty">${S.docs.length?'ไม่พบเอกสารที่ค้นหา':'ยังไม่มีเอกสาร เลือกประเภทด้านบนเพื่อสร้างฉบับแรก'}</div>`}</div>`;
+}
+
+/* ---------- customers / products ---------- */
+const FIELDS={
+  customers:{title:'ลูกค้า',f:[['name','ชื่อลูกค้า / บริษัท'],['taxId','เลขประจำตัวผู้เสียภาษี'],['branch','สาขา (เช่น สำนักงานใหญ่ / 00001)'],['address','ที่อยู่','ta'],['contact','ผู้ติดต่อ'],['phone','โทรศัพท์'],['email','อีเมล']],cols:[['name','ชื่อ'],['taxId','เลขผู้เสียภาษี'],['phone','โทร']]},
+  products:{title:'สินค้า/บริการ',f:[['code','รหัส'],['name','ชื่อสินค้า/บริการ'],['unit','หน่วย'],['price','ราคาต่อหน่วย','n']],cols:[['code','รหัส'],['name','ชื่อ'],['unit','หน่วย'],['price','ราคา','n']]}
+};
+function vList(col){
+  const F=FIELDS[col],rows=[...S[col]].sort((a,b)=>(a.name||'').localeCompare(b.name||'','th'));
+  return `<div class="bar"><h1 style="margin:0">${F.title}</h1><button class="btn pri" data-add="${col}" style="margin-left:auto">+ เพิ่ม${F.title}</button></div>
+  <div class="list">${rows.length?`<table class="stack"><thead><tr>${F.cols.map(c=>`<th class="${c[2]?'num':''}">${c[1]}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map(r=>`<tr data-ed="${col}:${esc(r.id)}">${F.cols.map(c=>`<td class="${c[2]?'num':''}">${c[2]?money(r[c[0]]):esc(r[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+  :`<div class="empty">ยังไม่มี${F.title} เพิ่มได้ที่ปุ่มด้านบน หรือจะบันทึกจากหน้าสร้างเอกสารก็ได้</div>`}</div>`;
+}
+function openRec(col,id){
+  const F=FIELDS[col],r=S[col].find(x=>x.id===id)||{id:uid()};
+  const d=document.createElement('div');d.className='dlg';
+  d.innerHTML=`<div><h2 style="margin-top:0">${S[col].some(x=>x.id===r.id)?'แก้ไข':'เพิ่ม'}${F.title}</h2>
+  ${F.f.map(f=>`<div class="f"><label for="r_${f[0]}">${f[1]}</label>${f[2]==='ta'?`<textarea id="r_${f[0]}">${esc(r[f[0]])}</textarea>`:`<input id="r_${f[0]}" ${f[2]==='n'?'type="number" step="0.01" inputmode="decimal"':''} value="${esc(r[f[0]])}">`}</div>`).join('')}
+  <div class="actions" style="margin:14px 0 0"><button class="btn pri" data-k="save">บันทึก</button><button class="btn" data-k="close">ยกเลิก</button>${S[col].some(x=>x.id===r.id)?`<button class="btn danger" data-k="del" style="margin-left:auto">ลบ</button>`:''}</div></div>`;
+  document.body.appendChild(d);
+  let arm=0;
+  d.addEventListener('click',async e=>{
+    const k=e.target.dataset.k;if(e.target===d||k==='close')return d.remove();
+    if(k==='save'){const o={...r};F.f.forEach(f=>{const v=d.querySelector('#r_'+f[0]).value.trim();o[f[0]]=f[2]==='n'?(+v||0):v});if(!o.name)return toast('กรุณากรอกชื่อ');await put(col,o);d.remove();render();toast('บันทึกแล้ว')}
+    if(k==='del'){if(Date.now()-arm>4000){arm=Date.now();e.target.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del(col,r.id);d.remove();render();toast('ลบแล้ว')}
+  });
+  d.querySelector('input,textarea').focus();
+}
+
+/* ---------- settings ---------- */
+function vSettings(){
+  const s=S.settings;
+  const inp=(k,l,t='')=>`<div class="f"><label for="s_${k}">${l}</label>${t==='ta'?`<textarea id="s_${k}">${esc(s[k])}</textarea>`:`<input id="s_${k}" ${t==='n'?'type="number"':''} value="${esc(s[k])}">`}</div>`;
+  return `<h1>ตั้งค่าบริษัท</h1>
+  <div class="ed" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+  <div><div class="card"><h3>ข้อมูลผู้ขาย (แสดงบนหัวเอกสาร)</h3>
+  ${inp('name','ชื่อบริษัท / ร้านค้า')}${inp('address','ที่อยู่','ta')}
+  <div class="g2">${inp('taxId','เลขประจำตัวผู้เสียภาษี 13 หลัก')}${inp('branch','สาขา (สำนักงานใหญ่ / เลขสาขา)')}</div>
+  <div class="g2">${inp('phone','โทรศัพท์')}${inp('email','อีเมล')}</div>${inp('website','เว็บไซต์')}
+  <div class="f"><label>โลโก้</label><div class="bar">${s.logo?`<img src="${esc(s.logo)}" alt="โลโก้" style="max-height:60px;max-width:140px;background:#fff;padding:4px;border-radius:6px">`:''}<input type="file" id="s_logo" accept="image/*" style="max-width:260px">${s.logo?'<button class="btn sm" id="rmlogo">ลบโลโก้</button>':''}</div></div>
+  </div></div>
+  <div><div class="card"><h3>ค่าเริ่มต้นของเอกสาร</h3>
+  <div class="g2">${inp('vatRate','อัตราภาษีมูลค่าเพิ่ม (%)','n')}${inp('validDays','ใบเสนอราคายืนราคา (วัน)','n')}</div>
+  ${inp('signer','ชื่อผู้ลงนาม (ไม่บังคับ)')}
+  ${inp('bank','ข้อมูลการชำระเงิน เช่น ธนาคาร เลขบัญชี','ta')}
+  ${inp('footer','หมายเหตุท้ายเอกสาร (ค่าเริ่มต้น)','ta')}
+  <label>คำนำหน้าเลขที่เอกสาร</label><div class="g2">${ORDER.map(t=>`<div class="f"><label for="p_${t}">${TYPES[t].th}</label><input id="p_${t}" value="${esc(s.prefix[t])}"></div>`).join('')}</div>
+  <p class="small">เลขที่จะออกเป็น คำนำหน้า + ปี พ.ศ. + เดือน + ลำดับ เช่น QT256912-001 และเริ่มนับใหม่ทุกเดือน</p>
+  </div>
+  <button class="btn pri" id="saveSet">บันทึกการตั้งค่า</button>
+  <div class="card" style="margin-top:14px"><h3>สำรองข้อมูล</h3><p class="small">ดาวน์โหลดข้อมูลทั้งหมด (ตั้งค่า ลูกค้า สินค้า เอกสาร) เป็นไฟล์ .json เก็บไว้ และนำเข้าไฟล์นี้ในอีกเครื่องหรืออีกเวอร์ชันได้ ข้อมูลที่มีอยู่แล้วจะไม่ถูกลบ รายการเดียวกันจะถูกแทนที่ด้วยข้อมูลจากไฟล์</p>
+  <div class="actions"><button class="btn" id="backup">ดาวน์โหลดไฟล์สำรอง</button><label class="btn" for="imp" style="color:inherit;font-size:16px;margin:0">นำเข้าไฟล์สำรอง</label><input type="file" id="imp" accept=".json,application/json" style="display:none"></div>
+  <div id="impMsg" class="small"></div></div>
+  </div></div>`;
+}
+function readLogo(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=320,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/png'));URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+
+/* ---------- editor ---------- */
+function nextNo(type,date){
+  const p=(S.settings.prefix[type]||type),d=pd(date),per=p+(d.getFullYear()+543)+String(d.getMonth()+1).padStart(2,'0')+'-';
+  let mx=0;S.docs.forEach(x=>{if(x.no&&x.no.startsWith(per)){const n=parseInt(x.no.slice(per.length));if(n>mx)mx=n}});
+  return per+String(mx+1).padStart(3,'0');
+}
+function blankDoc(type){
+  const s=S.settings;
+  return{id:uid(),type,no:'',date:today(),customer:{name:'',address:'',taxId:'',branch:'',phone:'',contact:''},ref:'',items:[{desc:'',qty:1,unit:'',price:0}],discount:0,vatMode:'ex',vatRate:+s.vatRate||7,wht:0,note:s.footer||'',status:STAT[type][0],validDays:+s.validDays||30,credit:0,payMethod:'โอนเงิน',combo:false,_new:true};
+}
+function convert(src,type){
+  const d=blankDoc(type);
+  Object.assign(d,{customer:{...src.customer},items:src.items.map(i=>({...i})),discount:src.discount,vatMode:src.vatMode,vatRate:src.vatRate,wht:src.wht,ref:src.no,sourceId:src.id,note:src.note});
+  return d;
+}
+function vEdit(){
+  const d=cur,T=TYPES[d.type];
+  return `<div class="bar"><button class="btn sm" id="back">← กลับ</button><h1 style="margin:0 8px">${d._new?'สร้าง':''}${T.th}${d.no?' '+esc(d.no):''}</h1><span id="dirty" class="small"></span></div>
+  <div class="actions">
+    <button class="btn pri" id="save">บันทึก</button>
+    <button class="btn dark" id="pdf">ดาวน์โหลด PDF</button>
+    ${STANDALONE?'<button class="btn" id="prn">พิมพ์</button>':''}
+    ${d._new?'':ORDER.filter(t=>t!==d.type).map(t=>`<button class="btn" data-conv="${t}">สร้าง${TYPES[t].th}จากฉบับนี้</button>`).join('')}
+    ${d._new?'':`<button class="btn" id="dup">ทำซ้ำ</button><button class="btn danger" id="delDoc">ลบ</button>`}
+  </div>
+  <div class="ed">
+  <div id="form">
+    <div class="card"><h3>ข้อมูลเอกสาร</h3>
+      <div class="g2"><div class="f"><label for="e_no">เลขที่ (เว้นว่างเพื่อออกอัตโนมัติ)</label><input id="e_no" data-b="no"></div>
+      <div class="f"><label for="e_date">วันที่</label><input id="e_date" type="date" data-b="date"></div></div>
+      <div class="g2"><div class="f"><label for="e_ref">อ้างอิง (เช่น เลขใบเสนอราคา / PO)</label><input id="e_ref" data-b="ref"></div>
+      <div class="f"><label for="e_status">สถานะ</label><select id="e_status" data-b="status">${STAT[d.type].map(s=>`<option>${s}</option>`).join('')}</select></div></div>
+      ${d.type==='QT'?`<div class="g2"><div class="f"><label for="e_valid">ยืนราคา (วัน)</label><input id="e_valid" type="number" data-b="validDays" data-n></div><div class="f"><label for="e_credit">เครดิต (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div></div>`:''}
+      ${d.type==='TX'?`<div class="g2"><div class="f"><label for="e_credit">ครบกำหนดชำระ (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div><div class="f" style="align-self:end"><label class="chk"><input type="checkbox" id="e_combo" data-b="combo" data-c>รวมเป็นใบกำกับภาษี/ใบเสร็จรับเงิน</label></div></div>`:''}
+      ${d.type==='RC'?`<div class="f"><label for="e_pay">ชำระโดย</label><select id="e_pay" data-b="payMethod">${['เงินสด','โอนเงิน','เช็ค','บัตรเครดิต'].map(x=>`<option>${x}</option>`).join('')}</select></div>`:''}
+    </div>
+    <div class="card"><h3>ลูกค้า</h3>
+      <div class="f"><label for="e_pick">เลือกจากรายชื่อที่บันทึกไว้</label><select id="e_pick"><option value="">— เลือกลูกค้า —</option>${[...S.customers].sort((a,b)=>a.name.localeCompare(b.name,'th')).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="f"><label for="c_name">ชื่อลูกค้า / บริษัท</label><input id="c_name" data-c-f="name"></div>
+      <div class="f"><label for="c_address">ที่อยู่</label><textarea id="c_address" data-c-f="address"></textarea></div>
+      <div class="g2"><div class="f"><label for="c_taxId">เลขผู้เสียภาษี</label><input id="c_taxId" data-c-f="taxId" inputmode="numeric"></div><div class="f"><label for="c_branch">สาขา</label><input id="c_branch" data-c-f="branch" placeholder="สำนักงานใหญ่"></div></div>
+      <div class="g2"><div class="f"><label for="c_contact">ผู้ติดต่อ</label><input id="c_contact" data-c-f="contact"></div><div class="f"><label for="c_phone">โทร</label><input id="c_phone" data-c-f="phone"></div></div>
+      <label class="chk"><input type="checkbox" id="saveCust">บันทึกลูกค้ารายนี้ไว้ใช้ครั้งหน้า</label>
+    </div>
+    <div class="card items"><h3>รายการ</h3>
+      <div class="it hd"><span>รายละเอียด</span><span>จำนวน</span><span>หน่วย</span><span>ราคา/หน่วย</span><span></span></div>
+      <div id="rows"></div>
+      <datalist id="plist">${S.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
+      <button class="btn sm" id="addRow">+ เพิ่มรายการ</button>
+      <p class="small" style="margin:8px 0 0">พิมพ์ชื่อสินค้าที่บันทึกไว้ ระบบจะเติมหน่วยและราคาให้</p>
+    </div>
+    <div class="card"><h3>สรุปยอด</h3>
+      <div class="g3"><div class="f"><label for="e_disc">ส่วนลด (บาท)</label><input id="e_disc" type="number" step="0.01" data-b="discount" data-n></div>
+      <div class="f"><label for="e_vat">ภาษีมูลค่าเพิ่ม</label><select id="e_vat" data-b="vatMode"><option value="ex">แยก VAT (บวกเพิ่ม)</option><option value="in">รวม VAT ในราคาแล้ว</option><option value="none">ไม่มี VAT</option></select></div>
+      <div class="f"><label for="e_wht">หัก ณ ที่จ่าย</label><select id="e_wht" data-b="wht" data-n><option value="0">ไม่มี</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="5">5%</option></select></div></div>
+      <div id="tots"></div>
+      <div class="f" style="margin-top:10px"><label for="e_note">หมายเหตุ</label><textarea id="e_note" data-b="note"></textarea></div>
+    </div>
+  </div>
+  <div class="prevwrap"><div class="prev" id="prev"><div class="scaler" id="scaler"></div></div><p class="small">ตัวอย่างเอกสารขนาด A4 · ไฟล์ PDF มีทั้งต้นฉบับและสำเนา</p></div>
+  </div>`;
+}
+function rowHtml(i,n){return `<div class="it" data-i="${n}"><input aria-label="รายละเอียด" list="plist" data-r="desc" value="${esc(i.desc)}"><input aria-label="จำนวน" type="number" step="any" data-r="qty" value="${esc(i.qty)}"><input aria-label="หน่วย" data-r="unit" value="${esc(i.unit)}"><input aria-label="ราคาต่อหน่วย" type="number" step="0.01" data-r="price" value="${esc(i.price)}"><button class="x" aria-label="ลบรายการ" data-delrow="${n}">×</button></div>`}
+function fillEdit(){
+  const d=cur;
+  document.querySelectorAll('#form [data-b]').forEach(el=>{const v=d[el.dataset.b];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''});
+  document.querySelectorAll('#form [data-c-f]').forEach(el=>el.value=d.customer[el.dataset.cF]||'');
+  drawRows();upd();
+}
+function drawRows(){$('#rows').innerHTML=cur.items.map(rowHtml).join('')}
+function upd(){
+  const s=S.settings,c=calc(cur,cur.vatRate);
+  $('#tots').innerHTML=`<div class="tot"><span>รวมเป็นเงิน</span><span>${money(c.sub)}</span></div>${+cur.discount?`<div class="tot"><span>หลังหักส่วนลด</span><span>${money(c.after)}</span></div>`:''}${cur.vatMode!=='none'?`<div class="tot"><span>มูลค่าก่อนภาษี</span><span>${money(c.base)}</span></div><div class="tot"><span>VAT ${cur.vatRate}%</span><span>${money(c.vat)}</span></div>`:''}<div class="tot big"><span>ยอดรวมทั้งสิ้น</span><span>${money(c.total)}</span></div>${c.wht?`<div class="tot"><span>หัก ณ ที่จ่าย ${cur.wht}%</span><span>${money(c.wht)}</span></div><div class="tot"><b>ยอดชำระ</b><b>${money(c.net)}</b></div>`:''}<p class="small" style="margin:6px 0 0">${bahtText(c.total)}</p>`;
+  $('#scaler').innerHTML=pageHtml(cur,'ต้นฉบับ');
+  fit();
+  $('#dirty').textContent=dirty?'● ยังไม่บันทึก':'';
+}
+function fit(){const p=$('#prev'),sc=$('#scaler');if(!p||!sc)return;const w=p.clientWidth-32,k=Math.min(1,w/794);sc.style.transform=`scale(${k})`;sc.style.height='0';const h=sc.firstElementChild.offsetHeight;p.style.height=(h*k+32)+'px'}
+const ro=new ResizeObserver(()=>fit());ro.observe(document.body);
+
+function pageHtml(d,copy){
+  const s=S.settings,T=TYPES[d.type],c=calc(d,d.vatRate),cu=d.customer;
+  const tax=d.type==='TX';
+  const title=tax&&d.combo?'ใบกำกับภาษี/ใบเสร็จรับเงิน':T.th, en=tax&&d.combo?'TAX INVOICE / RECEIPT':T.en;
+  const sig=tax&&d.combo?['ผู้รับเงิน','ผู้มีอำนาจลงนาม']:T.sig;
+  const branchTxt=b=>!b?'':(/^\d+$/.test(b)?'สาขาที่ '+b:b);
+  const info=[['เลขที่',d.no||'(ออกเลขเมื่อบันทึก)'],['วันที่',thDate(d.date)]];
+  if(d.ref)info.push(['อ้างอิง',d.ref]);
+  if(d.type==='QT'){info.push(['ยืนราคาถึง',thDate(addDays(d.date,d.validDays))]);if(+d.credit)info.push(['เครดิต',d.credit+' วัน'])}
+  if(tax&&+d.credit)info.push(['ครบกำหนด',thDate(addDays(d.date,d.credit))]);
+  if(d.type==='RC')info.push(['ชำระโดย',d.payMethod]);
+  const items=d.items.filter(i=>i.desc||+i.price);
+  const showPrice=true;
+  return `<div class="page" style="--n:${sig.length}">
+  <div class="top"><div class="co">${s.logo?`<img src="${esc(s.logo)}" alt="">`:''}<div><b>${esc(s.name||'ชื่อบริษัทของคุณ')}</b><div>${esc(s.address).replace(/\n/g,'<br>')}</div>
+  <div>${[s.taxId&&'เลขประจำตัวผู้เสียภาษี '+s.taxId,branchTxt(s.branch)].filter(Boolean).map(esc).join(' · ')}</div>
+  <div>${[s.phone&&'โทร '+s.phone,s.email,s.website].filter(Boolean).map(esc).join(' · ')}</div></div></div>
+  <div class="ttl"><h1>${title}</h1><div class="en">${en}</div>${copy?`<div class="orig">${copy}</div>`:''}</div></div>
+  <div class="boxes"><div class="box"><div style="color:#666;font-size:12px">${d.type==='QT'?'เสนอราคาแก่':d.type==='DN'?'ส่งถึง':'ลูกค้า'}</div><b style="font-size:14.5px">${esc(cu.name||'—')}</b>
+  <div>${esc(cu.address).replace(/\n/g,'<br>')}</div>
+  ${cu.taxId||tax?`<div>เลขประจำตัวผู้เสียภาษี ${esc(cu.taxId||'-')}${cu.branch?' · '+esc(branchTxt(cu.branch)):''}</div>`:''}
+  ${cu.contact||cu.phone?`<div>${[cu.contact&&'ติดต่อ '+cu.contact,cu.phone&&'โทร '+cu.phone].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div>
+  <div class="box">${info.map(x=>`<div><span class="k">${x[0]}</span> <b>${esc(x[1])}</b></div>`).join('')}</div></div>
+  <table class="items"><thead><tr><th class="c" style="width:40px">ลำดับ</th><th>รายละเอียด</th><th class="r" style="width:70px">จำนวน</th><th style="width:60px">หน่วย</th>${showPrice?`<th class="r" style="width:100px">ราคา/หน่วย</th><th class="r" style="width:110px">จำนวนเงิน</th>`:''}</tr></thead>
+  <tbody>${items.map((i,n)=>`<tr><td class="c">${n+1}</td><td style="white-space:pre-wrap">${esc(i.desc)}</td><td class="r">${(+i.qty||0).toLocaleString('th-TH')}</td><td>${esc(i.unit)}</td>${showPrice?`<td class="r">${money(i.price)}</td><td class="r">${money((+i.qty||0)*(+i.price||0))}</td>`:''}</tr>`).join('')||'<tr><td colspan="6" style="color:#999;text-align:center;padding:20px">ยังไม่มีรายการ</td></tr>'}</tbody></table>
+  <div class="sum"><div><div class="words">(${bahtText(c.total)})</div>
+  ${(d.type==='QT'||(tax&&!d.combo))&&s.bank?`<div class="pay"><b>การชำระเงิน</b><br>${esc(s.bank).replace(/\n/g,'<br>')}</div>`:''}</div>
+  <table><tr><td>รวมเป็นเงิน</td><td>${money(c.sub)}</td></tr>
+  ${+d.discount?`<tr><td>ส่วนลด</td><td>${money(d.discount)}</td></tr><tr><td>หลังหักส่วนลด</td><td>${money(c.after)}</td></tr>`:''}
+  ${d.vatMode!=='none'?`<tr><td>มูลค่าสินค้า/บริการก่อนภาษี</td><td>${money(c.base)}</td></tr><tr><td>ภาษีมูลค่าเพิ่ม ${esc(d.vatRate)}%</td><td>${money(c.vat)}</td></tr>`:''}
+  <tr class="g"><td>จำนวนเงินรวมทั้งสิ้น</td><td>${money(c.total)}</td></tr>
+  ${c.wht?`<tr><td>หัก ณ ที่จ่าย ${esc(d.wht)}%</td><td>${money(c.wht)}</td></tr><tr><td><b>ยอดชำระสุทธิ</b></td><td><b>${money(c.net)}</b></td></tr>`:''}</table></div>
+  ${d.note?`<div class="rem"><b>หมายเหตุ</b><br>${esc(d.note)}</div>`:''}
+  <div class="sig">${sig.map((x,i)=>`<section><div>${i===0&&s.signer?'':''}</div>(${i===0&&s.signer?esc(s.signer):'.................................................'})<br>${x}<br>วันที่ ......../......../........</section>`).join('')}</div>
+  </div>`;
+}
+
+/* ---------- PDF ---------- */
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('โหลดไลบรารีไม่สำเร็จ'));document.head.appendChild(s)})}
+async function makePdf(d){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  await document.fonts.ready;
+  const st=$('#stage'),pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});let first=true;
+  for(const label of ['ต้นฉบับ','สำเนา']){
+    st.innerHTML=pageHtml(d,label);
+    const el=st.firstElementChild,cv=await window.html2canvas(el,{scale:2,backgroundColor:'#fff',width:794,windowWidth:794});
+    const pagePx=Math.round(1123*2);
+    for(let y=0;y<cv.height-4;y+=pagePx){
+      const h=Math.min(pagePx,cv.height-y),c=document.createElement('canvas');c.width=cv.width;c.height=pagePx;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(!first)pdf.addPage();first=false;
+      pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    }
+  }
+  st.innerHTML='';
+  return pdf.output('blob');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  const go=t.closest('[data-go]');if(go){e.preventDefault();setView(go.dataset.go);return}
+  const nw=t.closest('[data-new]');if(nw){cur=blankDoc(nw.dataset.new);dirty=false;setView('edit');return}
+  const f=t.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
+  const op=t.closest('[data-open]');if(op){cur=JSON.parse(JSON.stringify(S.docs.find(x=>x.id===op.dataset.open)));dirty=false;setView('edit');return}
+  const ad=t.closest('[data-add]');if(ad){openRec(ad.dataset.add);return}
+  const ed=t.closest('[data-ed]');if(ed){const [c,id]=ed.dataset.ed.split(':');openRec(c,id);return}
+  if(view==='settings'){
+    if(t.id==='rmlogo'){S.settings.logo='';await putSettings();render();return}
+    if(t.id==='saveSet'){const s=S.settings;['name','address','taxId','branch','phone','email','website','signer','bank','footer'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.vatRate=+$('#s_vatRate').value||0;s.validDays=+$('#s_validDays').value||0;ORDER.forEach(k=>s.prefix[k]=$('#p_'+k).value.trim()||k);await putSettings();toast('บันทึกการตั้งค่าแล้ว');render();return}
+    if(t.id==='backup'){await saveFile('sales-docs-backup-'+today()+'.json',JSON.stringify(S,null,1));return}
+  }
+  if(view!=='edit')return;
+  if(t.id==='back'){if(dirty&&!leaveOk())return;setView('docs');return}
+  if(t.id==='addRow'){cur.items.push({desc:'',qty:1,unit:'',price:0});drawRows();dirty=true;upd();$('#rows').lastElementChild.querySelector('input').focus();return}
+  const dr=t.closest('[data-delrow]');if(dr){cur.items.splice(+dr.dataset.delrow,1);if(!cur.items.length)cur.items.push({desc:'',qty:1,unit:'',price:0});drawRows();dirty=true;upd();return}
+  if(t.id==='save'){await saveDoc();return}
+  if(t.id==='pdf'){
+    if(dirty||cur._new){if(!await saveDoc())return}
+    t.disabled=true;t.textContent='กำลังสร้าง PDF…';
+    try{const b=await makePdf(cur);await saveFile(cur.no+'.pdf',b)}catch(err){toast(err.message||'สร้าง PDF ไม่สำเร็จ')}
+    t.disabled=false;t.textContent='ดาวน์โหลด PDF';return}
+  if(t.id==='prn'){if(dirty||cur._new){if(!await saveDoc())return}$('#printArea').innerHTML=pageHtml(cur,'ต้นฉบับ')+pageHtml(cur,'สำเนา');setTimeout(()=>window.print(),300);return}
+  const cv=t.closest('[data-conv]');if(cv){if(dirty&&!await saveDoc())return;cur=convert(cur,cv.dataset.conv);dirty=true;render();toast('สร้างจากเอกสารเดิมแล้ว ตรวจสอบแล้วกดบันทึก');return}
+  if(t.id==='dup'){const c=JSON.parse(JSON.stringify(cur));Object.assign(c,{id:uid(),no:'',date:today(),_new:true,status:STAT[c.type][0],sourceId:''});cur=c;dirty=true;render();toast('ทำสำเนาแล้ว ยังไม่ได้บันทึก');return}
+  if(t.id==='delDoc'){if(Date.now()-(t._arm||0)>4000){t._arm=Date.now();t.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del('docs',cur.id);dirty=false;toast('ลบเอกสารแล้ว');setView('docs');return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='q'){q=t.value;const p=t.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p);return}
+  if(view!=='edit')return;
+  if(t.dataset.b){const k=t.dataset.b;cur[k]=t.type==='checkbox'?t.checked:(t.dataset.n!==undefined?(+t.value||0):t.value);dirty=true;upd();return}
+  if(t.dataset.cF){cur.customer[t.dataset.cF]=t.value;dirty=true;upd();return}
+  if(t.dataset.r){const i=+t.closest('.it').dataset.i,k=t.dataset.r,it=cur.items[i];it[k]=(k==='qty'||k==='price')?(t.value===''?'':+t.value):t.value;
+    if(k==='desc'){const p=S.products.find(p=>p.name===t.value);if(p){it.unit=p.unit||'';it.price=+p.price||0;const row=t.closest('.it');row.querySelector('[data-r=unit]').value=it.unit;row.querySelector('[data-r=price]').value=it.price}}
+    dirty=true;upd();}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='e_pick'){const c=S.customers.find(x=>x.id===t.value);if(c){cur.customer={name:c.name||'',address:c.address||'',taxId:c.taxId||'',branch:c.branch||'',phone:c.phone||'',contact:c.contact||''};cur.customerId=c.id;dirty=true;fillEdit()}}
+  if(t.id==='s_logo'&&t.files[0]){try{S.settings.logo=await readLogo(t.files[0]);await putSettings();toast('บันทึกโลโก้แล้ว');render()}catch(err){toast('อ่านไฟล์รูปไม่ได้')}}
+  if(t.id==='imp'&&t.files[0]){await importFile(t.files[0]);t.value=''}
+});
+async function saveDoc(){
+  const d=cur;
+  if(!d.customer.name.trim()){toast('กรุณากรอกชื่อลูกค้า');$('#c_name').focus();return false}
+  d.items=d.items.filter(i=>i.desc||+i.price);if(!d.items.length){d.items=[{desc:'',qty:1,unit:'',price:0}];drawRows();toast('กรุณาเพิ่มรายการอย่างน้อย 1 รายการ');return false}
+  if(d.type==='TX'&&!S.settings.taxId)toast('อย่าลืมใส่เลขผู้เสียภาษีของบริษัทในหน้าตั้งค่า');
+  d.no=(d.no||'').trim();
+  if(!d.no)d.no=nextNo(d.type,d.date);
+  else if(S.docs.some(x=>x.no===d.no&&x.id!==d.id)){toast('เลขที่ '+d.no+' ซ้ำกับเอกสารอื่น');return false}
+  if($('#saveCust')?.checked){const ex=S.customers.find(c=>c.name===d.customer.name);const o={...(ex||{id:uid()}),...d.customer};await put('customers',o);d.customerId=o.id}
+  const o={...d,items:d.items.map(i=>({...i,qty:+i.qty||0,price:+i.price||0})),updatedAt:new Date().toISOString()};delete o._new;if(!o.createdAt)o.createdAt=o.updatedAt;
+  try{await put('docs',o)}catch(e){return false}
+  if(o.sourceId&&o.type!=='QT'){const src=S.docs.find(x=>x.id===o.sourceId);if(src&&src.type==='QT'&&src.status==='รอตอบรับ'){await put('docs',{...src,status:'อนุมัติแล้ว'})}}
+  cur=JSON.parse(JSON.stringify(o));dirty=false;render();toast('บันทึก '+o.no+' แล้ว');return true;
+}
+async function importFile(f){
+  const m=$('#impMsg');
+  let j;try{j=JSON.parse(await f.text())}catch(e){m.textContent='ไฟล์นี้ไม่ใช่ไฟล์สำรองที่อ่านได้';return}
+  const arr=k=>Array.isArray(j[k])?j[k].filter(x=>x&&typeof x==='object'&&typeof x.id==='string'):[];
+  const docs=arr('docs').filter(d=>TYPES[d.type]&&d.customer&&Array.isArray(d.items)),cus=arr('customers'),pro=arr('products');
+  if(!docs.length&&!cus.length&&!pro.length&&!j.settings){m.textContent='ไม่พบข้อมูลในไฟล์นี้';return}
+  m.textContent='กำลังนำเข้า…';
+  try{
+    if(j.settings&&typeof j.settings==='object'){const st=j.settings;S.settings={...DEF_SET,...S.settings,...st,prefix:{...DEF_SET.prefix,...(st.prefix||{})}};await putSettings()}
+    for(const x of cus)await put('customers',x);
+    for(const x of pro)await put('products',x);
+    for(const x of docs)await put('docs',x);
+  }catch(e){m.textContent='นำเข้าไม่ครบ กรุณาลองอีกครั้ง';return}
+  render();toast('นำเข้าแล้ว: เอกสาร '+docs.length+' ลูกค้า '+cus.length+' สินค้า '+pro.length);
+}
+let dl;
+async function saveFile(name,data){
+  if(STANDALONE){const b=data instanceof Blob?data:new Blob([data],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);return}
+  try{if(dl===undefined)dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dl=null}
+  if(!dl){toast('หน้านี้ดาวน์โหลดไฟล์ไม่ได้ ลองเปิดจาก claude.ai บนคอมพิวเตอร์');return}
+  try{await dl.save({filename:name,data});}catch(e){if(e&&e.code!=='declined')toast('ดาวน์โหลดไม่สำเร็จ ('+(e.code||e.message)+')')}
+}
+connect();
+}
+</script>
+</body>
+</html>
