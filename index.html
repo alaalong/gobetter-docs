@@ -83,6 +83,8 @@ table{border-collapse:collapse;width:100%}
 .chk input{width:20px;height:20px;min-height:0}
 .addr{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
 .addr .g2,.addr .g3{gap:8px}.addr .f{margin-bottom:8px}
+.csearch{position:relative}.cres{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003;max-height:320px;overflow:auto}.cres:empty{display:none}
+.cres button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;cursor:pointer;min-height:44px}.cres button:hover,.cres button:focus{background:var(--sea)}.cres small{display:block;color:var(--mute);font-size:13px}
 .dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:8;padding:16px}
 .dlg>div{background:var(--panel);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90vh;overflow:auto}
 /* paper */
@@ -293,17 +295,28 @@ function addrEvent(e){
 }
 ADDR_CB.c=o=>{if(view!=='edit')return;cur.customer.addr=o;cur.customer.address=addrCompose(o);dirty=true;upd()};
 
+const norm=v=>String(v??'').toLowerCase().replace(/[\s-]/g,'');
+function custMatch(c,q){q=norm(q);return !q||['name','taxId','phone','contact','email','address'].some(k=>norm(c[k]).includes(q))}
+function custResults(q){
+  const r=S.customers.filter(c=>custMatch(c,q)).sort((a,b)=>a.name.localeCompare(b.name,'th')).slice(0,8);
+  $('#e_cres').innerHTML=r.length?r.map(c=>`<button type="button" data-pickc="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc([c.taxId,c.phone,c.contact].filter(Boolean).join(' · '))}</small></button>`).join(''):(S.customers.length?'<div class="small" style="padding:10px 12px">ไม่พบลูกค้า</div>':'<div class="small" style="padding:10px 12px">ยังไม่มีลูกค้าที่บันทึกไว้</div>');
+}
+function pickCustomer(id){const c=S.customers.find(x=>x.id===id);if(!c)return;cur.customer={name:c.name||'',address:c.address||'',addr:c.addr?{...c.addr}:null,taxId:c.taxId||'',branch:c.branch||'',phone:c.phone||'',contact:c.contact||''};cur.customerId=c.id;dirty=true;const bx=$('[data-addr=c]');if(bx)addrSet(bx,cur.customer.addr||{line:cur.customer.address});$('#e_cq').value='';$('#e_cres').innerHTML='';fillEdit();toast('เลือก '+c.name+' แล้ว')}
+const LQ={customers:'',products:''};
+
 /* ---------- customers / products ---------- */
 const FIELDS={
   customers:{title:'ลูกค้า',f:[['name','ชื่อลูกค้า / บริษัท'],['taxId','เลขประจำตัวผู้เสียภาษี'],['branch','สาขา (เช่น สำนักงานใหญ่ / 00001)'],['address','ที่อยู่','addr'],['contact','ผู้ติดต่อ'],['phone','โทรศัพท์'],['email','อีเมล']],cols:[['name','ชื่อ'],['taxId','เลขผู้เสียภาษี'],['phone','โทร']]},
   products:{title:'สินค้า/บริการ',f:[['code','รหัส'],['name','ชื่อสินค้า/บริการ'],['unit','หน่วย'],['price','ราคาต่อหน่วย','n']],cols:[['code','รหัส'],['name','ชื่อ'],['unit','หน่วย'],['price','ราคา','n']]}
 };
 function vList(col){
-  const F=FIELDS[col],rows=[...S[col]].sort((a,b)=>(a.name||'').localeCompare(b.name||'','th'));
+  const F=FIELDS[col],lq=LQ[col]||'';let rows=[...S[col]].sort((a,b)=>(a.name||'').localeCompare(b.name||'','th'));
+  if(lq)rows=rows.filter(r=>col==='customers'?custMatch(r,lq):[r.name,r.code].some(v=>norm(v).includes(norm(lq))));
   return `<div class="bar"><h1 style="margin:0">${F.title}</h1><button class="btn pri" data-add="${col}" style="margin-left:auto">+ เพิ่ม${F.title}</button></div>
+  ${S[col].length?`<div class="bar"><input id="lq" placeholder="${col==='customers'?'ค้นหาชื่อ เลขผู้เสียภาษี เบอร์โทร ที่อยู่':'ค้นหาชื่อหรือรหัสสินค้า'}" value="${esc(lq)}" style="max-width:420px"><span class="small">${rows.length} รายการ</span></div>`:''}
   <div class="list">${rows.length?`<table class="stack"><thead><tr>${F.cols.map(c=>`<th class="${c[2]?'num':''}">${c[1]}</th>`).join('')}</tr></thead><tbody>
   ${rows.map(r=>`<tr data-ed="${col}:${esc(r.id)}">${F.cols.map(c=>`<td class="${c[2]?'num':''}">${c[2]?money(r[c[0]]):esc(r[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-  :`<div class="empty">ยังไม่มี${F.title} เพิ่มได้ที่ปุ่มด้านบน หรือจะบันทึกจากหน้าสร้างเอกสารก็ได้</div>`}</div>`;
+  :lq?`<div class="empty">ไม่พบ${F.title}ที่ค้นหา</div>`:`<div class="empty">ยังไม่มี${F.title} เพิ่มได้ที่ปุ่มด้านบน หรือจะบันทึกจากหน้าสร้างเอกสารก็ได้</div>`}</div>`;
 }
 function openRec(col,id){
   const F=FIELDS[col],r=S[col].find(x=>x.id===id)||{id:uid()};
@@ -389,7 +402,7 @@ function vEdit(){
       ${d.type==='RC'?`<div class="f"><label for="e_pay">ชำระโดย</label><select id="e_pay" data-b="payMethod">${['เงินสด','โอนเงิน','เช็ค','บัตรเครดิต'].map(x=>`<option>${x}</option>`).join('')}</select></div>`:''}
     </div>
     <div class="card"><h3>ลูกค้า</h3>
-      <div class="f"><label for="e_pick">เลือกจากรายชื่อที่บันทึกไว้</label><select id="e_pick"><option value="">— เลือกลูกค้า —</option>${[...S.customers].sort((a,b)=>a.name.localeCompare(b.name,'th')).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="f csearch"><label for="e_cq">ค้นหาลูกค้าที่บันทึกไว้</label><input id="e_cq" placeholder="พิมพ์ชื่อ เลขผู้เสียภาษี หรือเบอร์โทร" autocomplete="off"><div id="e_cres" class="cres" role="listbox"></div></div>
       <div class="f"><label for="c_name">ชื่อลูกค้า / บริษัท</label><input id="c_name" data-c-f="name"></div>
       ${addrHtml('c',d.customer.addr,d.customer.address)}
       <div class="g2"><div class="f"><label for="c_taxId">เลขผู้เสียภาษี</label><input id="c_taxId" data-c-f="taxId" inputmode="numeric"></div><div class="f"><label for="c_branch">สาขา</label><input id="c_branch" data-c-f="branch" placeholder="สำนักงานใหญ่"></div></div>
@@ -496,6 +509,8 @@ async function makePdf(d){
 document.addEventListener('click',async e=>{
   const t=e.target;
   const go=t.closest('[data-go]');if(go){e.preventDefault();setView(go.dataset.go);return}
+  const pc=t.closest('[data-pickc]');if(pc){pickCustomer(pc.dataset.pickc);return}
+  if(!t.closest('.csearch')&&$('#e_cres'))$('#e_cres').innerHTML='';
   const nw=t.closest('[data-new]');if(nw){cur=blankDoc(nw.dataset.new);dirty=false;setView('edit');return}
   const f=t.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
   const op=t.closest('[data-open]');if(op){cur=JSON.parse(JSON.stringify(S.docs.find(x=>x.id===op.dataset.open)));dirty=false;setView('edit');return}
@@ -521,9 +536,13 @@ document.addEventListener('click',async e=>{
   if(t.id==='dup'){const c=JSON.parse(JSON.stringify(cur));Object.assign(c,{id:uid(),no:'',date:today(),_new:true,status:STAT[c.type][0],sourceId:''});cur=c;dirty=true;render();toast('ทำสำเนาแล้ว ยังไม่ได้บันทึก');return}
   if(t.id==='delDoc'){if(Date.now()-(t._arm||0)>4000){t._arm=Date.now();t.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del('docs',cur.id);dirty=false;toast('ลบเอกสารแล้ว');setView('docs');return}
 });
+document.addEventListener('focusin',e=>{if(e.target.id==='e_cq')custResults(e.target.value)});
+document.addEventListener('keydown',e=>{if(e.target.id==='e_cq'&&e.key==='Enter'){e.preventDefault();const b=$('#e_cres [data-pickc]');if(b)pickCustomer(b.dataset.pickc)}if(e.key==='Escape'&&$('#e_cres'))$('#e_cres').innerHTML=''});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.closest('[data-addr]')){addrEvent(e);return}
+  if(t.id==='e_cq'){custResults(t.value);return}
+  if(t.id==='lq'){LQ[view]=t.value;const p=t.selectionStart;render();const n=$('#lq');n.focus();n.setSelectionRange(p,p);return}
   if(t.id==='q'){q=t.value;const p=t.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p);return}
   if(view!=='edit')return;
   if(t.dataset.b){const k=t.dataset.b;cur[k]=t.type==='checkbox'?t.checked:(t.dataset.n!==undefined?(+t.value||0):t.value);dirty=true;upd();return}
@@ -535,7 +554,6 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.closest('[data-addr]')){addrEvent(e);return}
-  if(t.id==='e_pick'){const c=S.customers.find(x=>x.id===t.value);if(c){cur.customer={name:c.name||'',address:c.address||'',addr:c.addr?{...c.addr}:null,taxId:c.taxId||'',branch:c.branch||'',phone:c.phone||'',contact:c.contact||''};cur.customerId=c.id;dirty=true;const bx=$('[data-addr=c]');if(bx)addrSet(bx,cur.customer.addr||{line:cur.customer.address});fillEdit()}}
   if(t.id==='s_logo'&&t.files[0]){try{S.settings.logo=await readLogo(t.files[0]);await putSettings();toast('บันทึกโลโก้แล้ว');render()}catch(err){toast('อ่านไฟล์รูปไม่ได้')}}
   if(t.id==='imp'&&t.files[0]){await importFile(t.files[0]);t.value=''}
 });
