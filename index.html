@@ -415,6 +415,7 @@ function vEdit(){
       <div class="f"><label for="e_status">สถานะ</label><select id="e_status" data-b="status">${STAT[d.type].map(s=>`<option>${s}</option>`).join('')}</select></div></div>
       ${d.type==='QT'?`<div class="g2"><div class="f"><label for="e_valid">ยืนราคา (วัน)</label><input id="e_valid" type="number" data-b="validDays" data-n></div><div class="f"><label for="e_credit">เครดิต (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div></div>`:''}
       ${d.type==='TX'?`<div class="g2"><div class="f"><label for="e_credit">ครบกำหนดชำระ (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div><div class="f" style="align-self:end"><label class="chk"><input type="checkbox" id="e_combo" data-b="combo" data-c>รวมเป็นใบกำกับภาษี/ใบเสร็จรับเงิน</label></div></div>`:''}
+      ${d.type==='DN'?`<label class="chk"><input type="checkbox" id="e_hideprice" data-b="hidePrice" data-c>ไม่แสดงราคาบนใบส่งของ (แสดงแค่รายการและจำนวน)</label>`:''}
       ${d.type==='RC'?`<div class="f"><label for="e_pay">ชำระโดย</label><select id="e_pay" data-b="payMethod">${['เงินสด','โอนเงิน','เช็ค','บัตรเครดิต'].map(x=>`<option>${x}</option>`).join('')}</select></div>`:''}
     </div>
     <div class="card"><h3>ลูกค้า</h3>
@@ -474,7 +475,7 @@ function pageHtml(d,copy){
   if(tax&&+d.credit)info.push(nd?['เครดิต',d.credit+' วัน']:['ครบกำหนด',thDate(addDays(d.date,d.credit))]);
   if(d.type==='RC')info.push(['ชำระโดย',d.payMethod]);
   const items=d.items.filter(i=>i.desc||+i.price);
-  const showPrice=true;
+  const showPrice=!(d.type==='DN'&&d.hidePrice);
   return `<div class="page" style="--n:${sig.length}">
   <div class="top"><div class="co">${s.logo?`<img src="${esc(s.logo)}" alt="" style="max-width:${(LOGO[s.logoSize]||LOGO.L)[0]}px;max-height:${(LOGO[s.logoSize]||LOGO.L)[1]}px">`:''}<div><b>${esc(s.name||'ชื่อบริษัทของคุณ')}</b><div>${esc(s.address).replace(/\n/g,'<br>')}</div>
   <div>${[s.taxId&&'เลขประจำตัวผู้เสียภาษี '+s.taxId,branchTxt(s.branch)].filter(Boolean).map(esc).join(' · ')}</div>
@@ -487,13 +488,13 @@ function pageHtml(d,copy){
   <div class="box">${info.map(x=>`<div><span class="k">${x[0]}</span> <b>${esc(x[1])}</b></div>`).join('')}</div></div>
   <table class="items"><thead><tr><th class="c" style="width:40px">ลำดับ</th><th>รายละเอียด</th><th class="r" style="width:70px">จำนวน</th><th style="width:60px">หน่วย</th>${showPrice?`<th class="r" style="width:100px">ราคา/หน่วย</th><th class="r" style="width:110px">จำนวนเงิน</th>`:''}</tr></thead>
   <tbody>${items.map((i,n)=>`<tr><td class="c">${n+1}</td><td style="white-space:pre-wrap">${esc(i.desc)}</td><td class="r">${(+i.qty||0).toLocaleString('th-TH')}</td><td>${esc(i.unit)}</td>${showPrice?`<td class="r">${money(i.price)}</td><td class="r">${money((+i.qty||0)*(+i.price||0))}</td>`:''}</tr>`).join('')||'<tr><td colspan="6" style="color:#999;text-align:center;padding:20px">ยังไม่มีรายการ</td></tr>'}</tbody></table>
-  <div class="sum"><div><div class="words">(${bahtText(c.total)})</div>
+  ${showPrice?`<div class="sum"><div><div class="words">(${bahtText(c.total)})</div>
   ${d.type==='QT'&&s.bank?`<div class="pay"><b>การชำระเงิน</b><br>${esc(s.bank).replace(/\n/g,'<br>')}</div>`:''}</div>
   <table><tr><td>รวมเป็นเงิน</td><td>${money(c.sub)}</td></tr>
   ${+d.discount?`<tr><td>ส่วนลด</td><td>${money(d.discount)}</td></tr><tr><td>หลังหักส่วนลด</td><td>${money(c.after)}</td></tr>`:''}
   ${d.vatMode!=='none'?`<tr><td>มูลค่าสินค้า/บริการก่อนภาษี</td><td>${money(c.base)}</td></tr><tr><td>ภาษีมูลค่าเพิ่ม ${esc(d.vatRate)}%</td><td>${money(c.vat)}</td></tr>`:''}
   <tr class="g"><td>จำนวนเงินรวมทั้งสิ้น</td><td>${money(c.total)}</td></tr>
-  ${c.wht?`<tr><td>หัก ณ ที่จ่าย ${esc(d.wht)}%</td><td>${money(c.wht)}</td></tr><tr><td><b>ยอดชำระสุทธิ</b></td><td><b>${money(c.net)}</b></td></tr>`:''}</table></div>
+  ${c.wht?`<tr><td>หัก ณ ที่จ่าย ${esc(d.wht)}%</td><td>${money(c.wht)}</td></tr><tr><td><b>ยอดชำระสุทธิ</b></td><td><b>${money(c.net)}</b></td></tr>`:''}</table></div>`:''}
   ${d.note?`<div class="rem"><b>หมายเหตุ</b><br>${esc(d.note)}</div>`:''}
   ${tax?`<div class="rcv">ได้รับของตามรายการข้างบนไว้ถูกต้องเรียบร้อยแล้ว<br><span>Received the above goods in good order and condition</span></div>
   <div class="sig" style="--n:3;margin-top:0;padding-top:4px">${[['ผู้รับของ','Receiver By'],['ผู้ส่งของ','Delivery By'],['ผู้มีอำนาจลงนาม',"Authorized's Signature"]].map(x=>`<section><div></div>${x[0]}<br><span class="en2">${x[1]}</span><br>วันที่ ......../......../........</section>`).join('')}</div>`:
