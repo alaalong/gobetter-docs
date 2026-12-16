@@ -66,9 +66,9 @@ table{border-collapse:collapse;width:100%}
 @media(max-width:1000px){.ed{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .card h3{margin:0 0 10px;font-size:16px}
-.items .it{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 100px 36px;gap:6px;margin-bottom:6px;align-items:start}
+.items .it{display:grid;grid-template-columns:24px minmax(0,1fr) 64px 64px 96px 36px;gap:6px;margin-bottom:6px;align-items:start}
 .items .it input{padding:7px 8px}
-.items .hd{font-size:12px;color:var(--mute)}
+.items .hd{font-size:12px;color:var(--mute)}.items .no{align-self:center;text-align:center;font-weight:700;color:var(--mute)}
 .x{border:0;background:none;cursor:pointer;min-height:44px;font-size:20px;color:var(--mute)}
 .x:hover{color:#c1121f}
 .tot{display:flex;justify-content:space-between;padding:3px 0}
@@ -397,7 +397,7 @@ function vEdit(){
       <label class="chk"><input type="checkbox" id="saveCust">บันทึกลูกค้ารายนี้ไว้ใช้ครั้งหน้า</label>
     </div>
     <div class="card items"><h3>รายการ</h3>
-      <div class="it hd"><span>รายละเอียด</span><span>จำนวน</span><span>หน่วย</span><span>ราคา/หน่วย</span><span></span></div>
+      <div class="it hd"><span>#</span><span>รายละเอียด</span><span>จำนวน</span><span>หน่วย</span><span>ราคา/หน่วย</span><span></span></div>
       <div id="rows"></div>
       <datalist id="plist">${S.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
       <button class="btn sm" id="addRow">+ เพิ่มรายการ</button>
@@ -414,7 +414,7 @@ function vEdit(){
   <div class="prevwrap"><div class="prev" id="prev"><div class="scaler" id="scaler"></div></div><p class="small">ตัวอย่างเอกสารขนาด A4 · ไฟล์ PDF มีทั้งต้นฉบับและสำเนา</p></div>
   </div>`;
 }
-function rowHtml(i,n){return `<div class="it" data-i="${n}"><input aria-label="รายละเอียด" list="plist" data-r="desc" value="${esc(i.desc)}"><input aria-label="จำนวน" type="number" step="any" data-r="qty" value="${esc(i.qty)}"><input aria-label="หน่วย" data-r="unit" value="${esc(i.unit)}"><input aria-label="ราคาต่อหน่วย" type="number" step="0.01" data-r="price" value="${esc(i.price)}"><button class="x" aria-label="ลบรายการ" data-delrow="${n}">×</button></div>`}
+function rowHtml(i,n){return `<div class="it" data-i="${n}"><span class="no">${n+1}</span><input aria-label="รายละเอียด" list="plist" data-r="desc" value="${esc(i.desc)}"><input aria-label="จำนวน" type="number" step="any" data-r="qty" value="${esc(i.qty)}"><input aria-label="หน่วย" data-r="unit" value="${esc(i.unit)}"><input aria-label="ราคาต่อหน่วย" type="number" step="0.01" data-r="price" value="${esc(i.price)}"><button class="x" aria-label="ลบรายการ" data-delrow="${n}">×</button></div>`}
 function fillEdit(){
   const d=cur;
   document.querySelectorAll('#form [data-b]').forEach(el=>{const v=d[el.dataset.b];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''});
