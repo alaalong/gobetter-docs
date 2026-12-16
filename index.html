@@ -85,6 +85,8 @@ table{border-collapse:collapse;width:100%}
 .addr .g2,.addr .g3{gap:8px}.addr .f{margin-bottom:8px}
 .csearch{position:relative}.cres{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003;max-height:320px;overflow:auto}.cres:empty{display:none}
 .cres button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;cursor:pointer;min-height:44px}.cres button:hover,.cres button:focus{background:var(--sea)}.cres small{display:block;color:var(--mute);font-size:13px}
+.convbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--sea);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.pull{border:2px solid var(--acc)}
 .dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:8;padding:16px}
 .dlg>div{background:var(--panel);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90vh;overflow:auto}
 /* paper */
@@ -303,6 +305,18 @@ function custResults(q){
 }
 function pickCustomer(id){const c=S.customers.find(x=>x.id===id);if(!c)return;cur.customer={name:c.name||'',address:c.address||'',addr:c.addr?{...c.addr}:null,taxId:c.taxId||'',branch:c.branch||'',phone:c.phone||'',contact:c.contact||''};cur.customerId=c.id;dirty=true;const bx=$('[data-addr=c]');if(bx)addrSet(bx,cur.customer.addr||{line:cur.customer.address});$('#e_cq').value='';$('#e_cres').innerHTML='';fillEdit();toast('เลือก '+c.name+' แล้ว')}
 const LQ={customers:'',products:''};
+function srcResults(q){
+  const k=norm(q),T0=cur.type;
+  const r=S.docs.filter(d=>d.id!==cur.id&&d.type!==T0&&(!k||norm(d.no+' '+d.customer.name).includes(k)))
+    .sort((a,b)=>(a.type==='QT'?0:1)-(b.type==='QT'?0:1)||(b.date+b.no).localeCompare(a.date+a.no)).slice(0,10);
+  $('#e_pres').innerHTML=r.length?r.map(d=>`<button type="button" data-pulld="${esc(d.id)}"><b>${esc(d.no)}</b> <span class="tag" style="background:${TYPES[d.type].col}">${TYPES[d.type].th}</span><small>${esc(d.customer.name)} · ${thDate(d.date)} · ${money(calc(d,d.vatRate).total)} บาท</small></button>`).join(''):'<div class="small" style="padding:10px 12px">ไม่พบเอกสาร</div>';
+}
+function pullFrom(id){
+  const src=S.docs.find(x=>x.id===id);if(!src)return;
+  const c=convert(src,cur.type);
+  Object.assign(cur,{customer:c.customer,items:c.items,discount:c.discount,vatMode:c.vatMode,vatRate:c.vatRate,wht:c.wht,ref:c.ref,sourceId:c.sourceId,note:c.note||cur.note,customerId:src.customerId});
+  dirty=true;render();toast('ดึงข้อมูลจาก '+src.no+' แล้ว ตรวจสอบแล้วกดบันทึก');
+}
 
 /* ---------- customers / products ---------- */
 const FIELDS={
@@ -386,11 +400,12 @@ function vEdit(){
     <button class="btn pri" id="save">บันทึก</button>
     <button class="btn dark" id="pdf">ดาวน์โหลด PDF</button>
     ${STANDALONE?'<button class="btn" id="prn">พิมพ์</button>':''}
-    ${d._new?'':ORDER.filter(t=>t!==d.type).map(t=>`<button class="btn" data-conv="${t}">สร้าง${TYPES[t].th}จากฉบับนี้</button>`).join('')}
     ${d._new?'':`<button class="btn" id="dup">ทำซ้ำ</button><button class="btn danger" id="delDoc">ลบ</button>`}
   </div>
+  ${d._new?'':`<div class="convbar"><b>ออกเอกสารต่อจากฉบับนี้</b><div class="actions" style="margin:0">${ORDER.filter(t=>t!==d.type).map(t=>`<button class="btn" data-conv="${t}" style="background:${TYPES[t].col};color:#13242e;border-color:transparent">→ ${TYPES[t].th}</button>`).join('')}</div></div>`}
   <div class="ed">
   <div id="form">
+    ${d.type!=='QT'?`<div class="card pull csearch"><h3>ดึงข้อมูลจากใบเสนอราคา / เอกสารเดิม</h3><input id="e_pq" placeholder="พิมพ์เลขที่เอกสาร หรือชื่อลูกค้า" autocomplete="off"><div id="e_pres" class="cres" role="listbox"></div><p class="small" style="margin:6px 0 0">${d.sourceId||d.ref?'อ้างอิงจาก <b>'+esc(d.ref)+'</b> · ':''}เลือกแล้วระบบจะดึงลูกค้า รายการ ส่วนลด และ VAT มาให้</p></div>`:''}
     <div class="card"><h3>ข้อมูลเอกสาร</h3>
       <div class="g2"><div class="f"><label for="e_no">เลขที่ (เว้นว่างเพื่อออกอัตโนมัติ)</label><input id="e_no" data-b="no"></div>
       <div class="f"><label for="e_date">วันที่ (ใช้ออกเลขที่)</label><input id="e_date" type="date" data-b="date"></div></div>
@@ -510,7 +525,8 @@ document.addEventListener('click',async e=>{
   const t=e.target;
   const go=t.closest('[data-go]');if(go){e.preventDefault();setView(go.dataset.go);return}
   const pc=t.closest('[data-pickc]');if(pc){pickCustomer(pc.dataset.pickc);return}
-  if(!t.closest('.csearch')&&$('#e_cres'))$('#e_cres').innerHTML='';
+  const pl=t.closest('[data-pulld]');if(pl){pullFrom(pl.dataset.pulld);return}
+  if(!t.closest('.csearch'))document.querySelectorAll('.cres').forEach(x=>x.innerHTML='');
   const nw=t.closest('[data-new]');if(nw){cur=blankDoc(nw.dataset.new);dirty=false;setView('edit');return}
   const f=t.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
   const op=t.closest('[data-open]');if(op){cur=JSON.parse(JSON.stringify(S.docs.find(x=>x.id===op.dataset.open)));dirty=false;setView('edit');return}
@@ -536,12 +552,13 @@ document.addEventListener('click',async e=>{
   if(t.id==='dup'){const c=JSON.parse(JSON.stringify(cur));Object.assign(c,{id:uid(),no:'',date:today(),_new:true,status:STAT[c.type][0],sourceId:''});cur=c;dirty=true;render();toast('ทำสำเนาแล้ว ยังไม่ได้บันทึก');return}
   if(t.id==='delDoc'){if(Date.now()-(t._arm||0)>4000){t._arm=Date.now();t.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del('docs',cur.id);dirty=false;toast('ลบเอกสารแล้ว');setView('docs');return}
 });
-document.addEventListener('focusin',e=>{if(e.target.id==='e_cq')custResults(e.target.value)});
-document.addEventListener('keydown',e=>{if(e.target.id==='e_cq'&&e.key==='Enter'){e.preventDefault();const b=$('#e_cres [data-pickc]');if(b)pickCustomer(b.dataset.pickc)}if(e.key==='Escape'&&$('#e_cres'))$('#e_cres').innerHTML=''});
+document.addEventListener('focusin',e=>{if(e.target.id==='e_cq')custResults(e.target.value);if(e.target.id==='e_pq')srcResults(e.target.value)});
+document.addEventListener('keydown',e=>{if(e.target.id==='e_cq'&&e.key==='Enter'){e.preventDefault();const b=$('#e_cres [data-pickc]');if(b)pickCustomer(b.dataset.pickc)}if(e.target.id==='e_pq'&&e.key==='Enter'){e.preventDefault();const b=$('#e_pres [data-pulld]');if(b)pullFrom(b.dataset.pulld)}if(e.key==='Escape')document.querySelectorAll('.cres').forEach(x=>x.innerHTML='')});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.closest('[data-addr]')){addrEvent(e);return}
   if(t.id==='e_cq'){custResults(t.value);return}
+  if(t.id==='e_pq'){srcResults(t.value);return}
   if(t.id==='lq'){LQ[view]=t.value;const p=t.selectionStart;render();const n=$('#lq');n.focus();n.setSelectionRange(p,p);return}
   if(t.id==='q'){q=t.value;const p=t.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p);return}
   if(view!=='edit')return;
