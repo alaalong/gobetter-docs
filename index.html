@@ -522,7 +522,11 @@ function paginate(d,copy){
       if(k>=n)k=Math.max(a+1,n-3);
       out.push({items:all.slice(a,k),last:false});a=k;
       if(out.length>60)break;
-    }}
+    }
+    // even out the last two pages so the last one is not nearly empty
+    if(out.length>1){const A=out[out.length-2],L=out[out.length-1];
+      while(A.items.length>L.items.length+1){const nl=[A.items[A.items.length-1],...L.items];if(!fits({items:nl}))break;L.items=nl;A.items=A.items.slice(0,-1)}}
+  }
   st.innerHTML='';
   return out.map((o,i)=>pageHtml(d,copy,{...o,pg:i+1,pgs:out.length}));
 }
