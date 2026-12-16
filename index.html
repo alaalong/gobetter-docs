@@ -410,6 +410,7 @@ function vEdit(){
   return `<div class="bar"><button class="btn sm" id="back">← กลับ</button><h1 style="margin:0 8px">${d._new?'สร้าง':''}${esc(docTitle(d))}${d.no?' '+esc(d.no):''}</h1><span id="dirty" class="small"></span></div>
   <div class="actions">
     <button class="btn pri" id="save">บันทึก</button>
+    <select id="e_copies" aria-label="ฉบับที่จะพิมพ์" style="width:auto;min-width:170px">${[['b','ต้นฉบับ + สำเนา'],['o','ต้นฉบับอย่างเดียว'],['c','สำเนาอย่างเดียว']].map(([v,l])=>`<option value="${v}" ${(copyMode||(S.settings.withCopy===false?'o':'b'))===v?'selected':''}>${l}</option>`).join('')}</select>
     <button class="btn dark" id="pdf">ดาวน์โหลด PDF</button>
     ${STANDALONE?'<button class="btn" id="prn">พิมพ์</button>':''}
     ${d._new?'':`<button class="btn" id="dup">ทำซ้ำ</button><button class="btn danger" id="delDoc">ลบ</button>`}
@@ -479,6 +480,8 @@ function ensureLogo(){const src=S.settings.logo||'';if(!src||LD.src===src)return
 function logoImg(s){const [mw,mh]=LOGO[s.logoSize]||LOGO.L;let st=`max-width:${mw}px;max-height:${mh}px`;
   if(LD.src===s.logo&&LD.w){const k=Math.min(mw/LD.w,mh/LD.h,1);st=`width:${Math.round(LD.w*k)}px;height:${Math.round(LD.h*k)}px`}
   return `<img src="${esc(s.logo)}" alt="" style="${st}">`}
+let copyMode=null;
+function copyLabels(){const m=copyMode||(S.settings.withCopy===false?'o':'b');return m==='o'?['ต้นฉบับ']:m==='c'?['สำเนา']:['ต้นฉบับ','สำเนา']}
 function payBox(d){
   const pm=d.payMethod==='โอนเงิน'?'เงินโอน':d.payMethod;
   const bx=l=>`<span class="pb"><i>${pm===l?'✓':''}</i>${l}</span>`;
@@ -560,7 +563,7 @@ async function makePdf(d){
   const st=document.createElement('div');st.style.cssText='position:fixed;left:-30000px;top:0';document.body.appendChild(st);
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});let first=true;
   try{
-  for(const set of paginate(d,'ต้นฉบับ',S.settings.withCopy===false?['ต้นฉบับ']:['ต้นฉบับ','สำเนา'])){
+  for(const set of paginate(d,'ต้นฉบับ',copyLabels())){
     for(const ph of set){
     st.innerHTML=ph;
     const el=st.firstElementChild,cv=await window.html2canvas(el,{scale:2,backgroundColor:'#fff',width:794,height:1123,windowWidth:794});
@@ -604,7 +607,7 @@ document.addEventListener('click',async e=>{
     t.disabled=true;t.textContent='กำลังสร้าง PDF…';
     try{const b=await makePdf(cur);await saveFile(cur.no+'.pdf',b)}catch(err){toast(err.message||'สร้าง PDF ไม่สำเร็จ')}
     t.disabled=false;t.textContent='ดาวน์โหลด PDF';return}
-  if(t.id==='prn'){if(dirty||cur._new){if(!await saveDoc())return}await document.fonts.ready;await ensureLogo();$('#printArea').innerHTML=paginate(cur,'ต้นฉบับ',S.settings.withCopy===false?['ต้นฉบับ']:['ต้นฉบับ','สำเนา']).flat().join('');setTimeout(()=>window.print(),300);return}
+  if(t.id==='prn'){if(dirty||cur._new){if(!await saveDoc())return}await document.fonts.ready;await ensureLogo();$('#printArea').innerHTML=paginate(cur,'ต้นฉบับ',copyLabels()).flat().join('');setTimeout(()=>window.print(),300);return}
   const cv=t.closest('[data-conv]');if(cv){if(dirty&&!await saveDoc())return;cur=convert(cur,cv.dataset.conv);dirty=true;render();toast('สร้างจากเอกสารเดิมแล้ว ตรวจสอบแล้วกดบันทึก');return}
   if(t.id==='dup'){const c=JSON.parse(JSON.stringify(cur));Object.assign(c,{id:uid(),no:'',date:today(),_new:true,status:STAT[c.type][0],sourceId:''});cur=c;dirty=true;render();toast('ทำสำเนาแล้ว ยังไม่ได้บันทึก');return}
   if(t.id==='delDoc'){if(Date.now()-(t._arm||0)>4000){t._arm=Date.now();t.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}await del('docs',cur.id);dirty=false;toast('ลบเอกสารแล้ว');setView('docs');return}
@@ -629,6 +632,7 @@ document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.closest('[data-addr]')){addrEvent(e);return}
   if(t.id==='s_logo'&&t.files[0]){try{S.settings.logo=await readLogo(t.files[0]);await putSettings();toast('บันทึกโลโก้แล้ว');render()}catch(err){toast('อ่านไฟล์รูปไม่ได้')}}
+  if(t.id==='e_copies'){copyMode=t.value;return}
   if(t.id==='imp'&&t.files[0]){await importFile(t.files[0]);t.value=''}
 });
 async function saveDoc(){
