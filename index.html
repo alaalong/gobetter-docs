@@ -241,7 +241,7 @@ function vDocs(){
   <div class="bar">${['ALL',...ORDER].map(t=>`<button class="chip ${filter===t?'on':''}" data-f="${t}">${t==='ALL'?'ทั้งหมด':TYPES[t].th} (${counts[t]})</button>`).join('')}
   <input id="q" placeholder="ค้นหาเลขที่ หรือชื่อลูกค้า" value="${esc(q)}" style="max-width:280px;margin-left:auto"></div>
   <div class="list">${rows.length?`<table class="stack"><thead><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ลูกค้า</th><th class="num">ยอดสุทธิ</th><th>สถานะ</th></tr></thead><tbody>
-  ${rows.map(d=>{const c=calc(d,d.vatRate??s.vatRate);return `<tr data-open="${esc(d.id)}"><td><b>${esc(d.no)}</b></td><td><span class="tag" style="background:${TYPES[d.type].col}">${TYPES[d.type].th}</span></td><td>${thDate(d.date)}</td><td>${esc(d.customer.name)}</td><td class="num">${money(c.total)}</td><td>${esc(d.status||'')}</td></tr>`}).join('')}
+  ${rows.map(d=>{const c=calc(d,d.vatRate??s.vatRate);return `<tr data-open="${esc(d.id)}"><td><b>${esc(d.no)}</b></td><td><span class="tag" style="background:${TYPES[d.type].col}">${TYPES[d.type].th}</span></td><td>${thDate(d.date)}${d.noDate?' <span class="small">(ไม่ลงวันที่)</span>':''}</td><td>${esc(d.customer.name)}</td><td class="num">${money(c.total)}</td><td>${esc(d.status||'')}</td></tr>`}).join('')}
   </tbody></table>`:`<div class="empty">${S.docs.length?'ไม่พบเอกสารที่ค้นหา':'ยังไม่มีเอกสาร เลือกประเภทด้านบนเพื่อสร้างฉบับแรก'}</div>`}</div>`;
 }
 
@@ -287,6 +287,7 @@ function vSettings(){
   </div></div>
   <div><div class="card"><h3>ค่าเริ่มต้นของเอกสาร</h3>
   <div class="g2">${inp('vatRate','อัตราภาษีมูลค่าเพิ่ม (%)','n')}${inp('validDays','ใบเสนอราคายืนราคา (วัน)','n')}</div>
+  <label class="chk"><input type="checkbox" id="s_noDate" ${s.noDate?'checked':''}>เอกสารใหม่ไม่ลงวันที่เป็นค่าเริ่มต้น</label>
   ${inp('signer','ชื่อผู้ลงนาม (ไม่บังคับ)')}
   ${inp('bank','ข้อมูลการชำระเงิน เช่น ธนาคาร เลขบัญชี','ta')}
   ${inp('footer','หมายเหตุท้ายเอกสาร (ค่าเริ่มต้น)','ta')}
@@ -309,11 +310,11 @@ function nextNo(type,date){
 }
 function blankDoc(type){
   const s=S.settings;
-  return{id:uid(),type,no:'',date:today(),customer:{name:'',address:'',taxId:'',branch:'',phone:'',contact:''},ref:'',items:[{desc:'',qty:1,unit:'',price:0}],discount:0,vatMode:'ex',vatRate:+s.vatRate||7,wht:0,note:s.footer||'',status:STAT[type][0],validDays:+s.validDays||30,credit:0,payMethod:'โอนเงิน',combo:false,_new:true};
+  return{id:uid(),type,no:'',date:today(),customer:{name:'',address:'',taxId:'',branch:'',phone:'',contact:''},ref:'',items:[{desc:'',qty:1,unit:'',price:0}],discount:0,vatMode:'ex',vatRate:+s.vatRate||7,wht:0,note:s.footer||'',status:STAT[type][0],validDays:+s.validDays||30,credit:0,payMethod:'โอนเงิน',combo:false,noDate:!!s.noDate,_new:true};
 }
 function convert(src,type){
   const d=blankDoc(type);
-  Object.assign(d,{customer:{...src.customer},items:src.items.map(i=>({...i})),discount:src.discount,vatMode:src.vatMode,vatRate:src.vatRate,wht:src.wht,ref:src.no,sourceId:src.id,note:src.note});
+  Object.assign(d,{noDate:!!src.noDate,customer:{...src.customer},items:src.items.map(i=>({...i})),discount:src.discount,vatMode:src.vatMode,vatRate:src.vatRate,wht:src.wht,ref:src.no,sourceId:src.id,note:src.note});
   return d;
 }
 function vEdit(){
@@ -330,7 +331,8 @@ function vEdit(){
   <div id="form">
     <div class="card"><h3>ข้อมูลเอกสาร</h3>
       <div class="g2"><div class="f"><label for="e_no">เลขที่ (เว้นว่างเพื่อออกอัตโนมัติ)</label><input id="e_no" data-b="no"></div>
-      <div class="f"><label for="e_date">วันที่</label><input id="e_date" type="date" data-b="date"></div></div>
+      <div class="f"><label for="e_date">วันที่ (ใช้ออกเลขที่)</label><input id="e_date" type="date" data-b="date"></div></div>
+      <label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="e_nodate" data-b="noDate" data-c>ไม่ลงวันที่บนเอกสาร (เว้นช่องไว้เขียนเอง)</label>
       <div class="g2"><div class="f"><label for="e_ref">อ้างอิง (เช่น เลขใบเสนอราคา / PO)</label><input id="e_ref" data-b="ref"></div>
       <div class="f"><label for="e_status">สถานะ</label><select id="e_status" data-b="status">${STAT[d.type].map(s=>`<option>${s}</option>`).join('')}</select></div></div>
       ${d.type==='QT'?`<div class="g2"><div class="f"><label for="e_valid">ยืนราคา (วัน)</label><input id="e_valid" type="number" data-b="validDays" data-n></div><div class="f"><label for="e_credit">เครดิต (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div></div>`:''}
@@ -387,10 +389,11 @@ function pageHtml(d,copy){
   const title=tax&&d.combo?'ใบกำกับภาษี/ใบเสร็จรับเงิน':T.th, en=tax&&d.combo?'TAX INVOICE / RECEIPT':T.en;
   const sig=tax&&d.combo?['ผู้รับเงิน','ผู้มีอำนาจลงนาม']:T.sig;
   const branchTxt=b=>!b?'':(/^\d+$/.test(b)?'สาขาที่ '+b:b);
-  const info=[['เลขที่',d.no||'(ออกเลขเมื่อบันทึก)'],['วันที่',thDate(d.date)]];
+  const nd=!!d.noDate,dt=x=>nd?"......../......../........":thDate(x);
+  const info=[['เลขที่',d.no||'(ออกเลขเมื่อบันทึก)'],['วันที่',dt(d.date)]];
   if(d.ref)info.push(['อ้างอิง',d.ref]);
-  if(d.type==='QT'){info.push(['ยืนราคาถึง',thDate(addDays(d.date,d.validDays))]);if(+d.credit)info.push(['เครดิต',d.credit+' วัน'])}
-  if(tax&&+d.credit)info.push(['ครบกำหนด',thDate(addDays(d.date,d.credit))]);
+  if(d.type==='QT'){info.push(nd?['ยืนราคา',d.validDays+' วัน']:['ยืนราคาถึง',thDate(addDays(d.date,d.validDays))]);if(+d.credit)info.push(['เครดิต',d.credit+' วัน'])}
+  if(tax&&+d.credit)info.push(nd?['เครดิต',d.credit+' วัน']:['ครบกำหนด',thDate(addDays(d.date,d.credit))]);
   if(d.type==='RC')info.push(['ชำระโดย',d.payMethod]);
   const items=d.items.filter(i=>i.desc||+i.price);
   const showPrice=true;
@@ -451,7 +454,7 @@ document.addEventListener('click',async e=>{
   const ed=t.closest('[data-ed]');if(ed){const [c,id]=ed.dataset.ed.split(':');openRec(c,id);return}
   if(view==='settings'){
     if(t.id==='rmlogo'){S.settings.logo='';await putSettings();render();return}
-    if(t.id==='saveSet'){const s=S.settings;['name','address','taxId','branch','phone','email','website','signer','bank','footer'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.vatRate=+$('#s_vatRate').value||0;s.validDays=+$('#s_validDays').value||0;ORDER.forEach(k=>s.prefix[k]=$('#p_'+k).value.trim()||k);await putSettings();toast('บันทึกการตั้งค่าแล้ว');render();return}
+    if(t.id==='saveSet'){const s=S.settings;['name','address','taxId','branch','phone','email','website','signer','bank','footer'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.vatRate=+$('#s_vatRate').value||0;s.noDate=$('#s_noDate').checked;s.validDays=+$('#s_validDays').value||0;ORDER.forEach(k=>s.prefix[k]=$('#p_'+k).value.trim()||k);await putSettings();toast('บันทึกการตั้งค่าแล้ว');render();return}
     if(t.id==='backup'){await saveFile('sales-docs-backup-'+today()+'.json',JSON.stringify(S,null,1));return}
   }
   if(view!=='edit')return;
