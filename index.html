@@ -410,7 +410,7 @@ function vEdit(){
     <div class="card"><h3>ข้อมูลเอกสาร</h3>
       <div class="g2"><div class="f"><label for="e_no">เลขที่ (เว้นว่างเพื่อออกอัตโนมัติ)</label><input id="e_no" data-b="no"></div>
       <div class="f"><label for="e_date">วันที่ (ใช้ออกเลขที่)</label><input id="e_date" type="date" data-b="date"></div></div>
-      <label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="e_nodate" data-b="noDate" data-c>ไม่ลงวันที่บนเอกสาร (เว้นช่องไว้เขียนเอง)</label>
+      <label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="e_nodate" data-b="noDate" data-c>ไม่ลงวันที่บนเอกสาร (เว้นว่างไว้)</label>
       <div class="g2"><div class="f"><label for="e_ref">อ้างอิง (เช่น เลขใบเสนอราคา / PO)</label><input id="e_ref" data-b="ref"></div>
       <div class="f"><label for="e_status">สถานะ</label><select id="e_status" data-b="status">${STAT[d.type].map(s=>`<option>${s}</option>`).join('')}</select></div></div>
       ${d.type==='QT'?`<div class="g2"><div class="f"><label for="e_valid">ยืนราคา (วัน)</label><input id="e_valid" type="number" data-b="validDays" data-n></div><div class="f"><label for="e_credit">เครดิต (วัน)</label><input id="e_credit" type="number" data-b="credit" data-n></div></div>`:''}
@@ -467,7 +467,7 @@ function pageHtml(d,copy){
   const title=tax&&d.combo?'ใบกำกับภาษี/ใบเสร็จรับเงิน':T.th, en=tax&&d.combo?'TAX INVOICE / RECEIPT':T.en;
   const sig=tax&&d.combo?['ผู้รับเงิน','ผู้มีอำนาจลงนาม']:T.sig;
   const branchTxt=b=>!b?'':(/^\d+$/.test(b)?'สาขาที่ '+b:b);
-  const nd=!!d.noDate,dt=x=>nd?"......../......../........":thDate(x);
+  const nd=!!d.noDate,dt=x=>nd?"":thDate(x);
   const info=[['เลขที่',d.no||'(ออกเลขเมื่อบันทึก)'],['วันที่',dt(d.date)]];
   if(d.ref)info.push(['อ้างอิง',d.ref]);
   if(d.type==='QT'){info.push(nd?['ยืนราคา',d.validDays+' วัน']:['ยืนราคาถึง',thDate(addDays(d.date,d.validDays))]);if(+d.credit)info.push(['เครดิต',d.credit+' วัน'])}
