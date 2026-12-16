@@ -88,7 +88,7 @@ table{border-collapse:collapse;width:100%}
 /* paper */
 .page{width:794px;min-height:1123px;background:#fff;color:#111;font:14px/1.45 Sarabun,"IBM Plex Sans Thai",sans-serif;padding:44px 48px 40px;position:relative;display:flex;flex-direction:column}
 .page .top{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
-.page .co{display:flex;gap:14px}
+.page .co{display:flex;gap:16px;align-items:center}
 .page .co img{max-width:110px;max-height:80px;object-fit:contain}
 .page .co b{font-size:17px;display:block}
 .page .co div{font-size:12.5px;color:#333}
@@ -144,7 +144,8 @@ const TYPES={
 const ORDER=['QT','DN','TX','RC'];
 const MON=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const STAT={QT:['รอตอบรับ','อนุมัติแล้ว','ไม่อนุมัติ'],DN:['ส่งแล้ว'],TX:['ยังไม่ชำระ','ชำระแล้ว'],RC:['ชำระแล้ว']};
-const DEF_SET={name:'',address:'',taxId:'',branch:'สำนักงานใหญ่',phone:'',email:'',website:'',logo:'',bank:'',signer:'',vatRate:7,validDays:30,prefix:{QT:'QT',DN:'DN',TX:'TX',RC:'RC'},footer:''};
+const LOGO={S:[110,80,'เล็ก'],M:[150,105,'กลาง'],L:[200,135,'ใหญ่'],XL:[260,170,'ใหญ่มาก']};
+const DEF_SET={logoSize:'L',name:'',address:'',taxId:'',branch:'สำนักงานใหญ่',phone:'',email:'',website:'',logo:'',bank:'',signer:'',vatRate:7,validDays:30,prefix:{QT:'QT',DN:'DN',TX:'TX',RC:'RC'},footer:''};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r2=n=>Math.round((+n+Number.EPSILON)*100)/100;
@@ -330,7 +331,8 @@ function vSettings(){
   ${inp('name','ชื่อบริษัท / ร้านค้า')}${addrHtml('s',s.addr,s.address)}
   <div class="g2">${inp('taxId','เลขประจำตัวผู้เสียภาษี 13 หลัก')}${inp('branch','สาขา (สำนักงานใหญ่ / เลขสาขา)')}</div>
   <div class="g2">${inp('phone','โทรศัพท์')}${inp('email','อีเมล')}</div>${inp('website','เว็บไซต์')}
-  <div class="f"><label>โลโก้</label><div class="bar">${s.logo?`<img src="${esc(s.logo)}" alt="โลโก้" style="max-height:60px;max-width:140px;background:#fff;padding:4px;border-radius:6px">`:''}<input type="file" id="s_logo" accept="image/*" style="max-width:260px">${s.logo?'<button class="btn sm" id="rmlogo">ลบโลโก้</button>':''}</div></div>
+  <div class="f"><label>โลโก้</label><div class="bar">${s.logo?`<img src="${esc(s.logo)}" alt="โลโก้" style="max-height:60px;max-width:140px;background:#fff;padding:4px;border-radius:6px">`:''}<input type="file" id="s_logo" accept="image/*" style="max-width:260px">${s.logo?'<button class="btn sm" id="rmlogo">ลบโลโก้</button>':''}</div>
+  <label for="s_logoSize">ขนาดโลโก้บนเอกสาร</label><select id="s_logoSize" style="max-width:220px">${Object.entries(LOGO).map(([k,v])=>`<option value="${k}" ${(s.logoSize||'L')===k?'selected':''}>${v[2]}</option>`).join('')}</select></div>
   </div></div>
   <div><div class="card"><h3>ค่าเริ่มต้นของเอกสาร</h3>
   <div class="g2">${inp('vatRate','อัตราภาษีมูลค่าเพิ่ม (%)','n')}${inp('validDays','ใบเสนอราคายืนราคา (วัน)','n')}</div>
@@ -347,7 +349,7 @@ function vSettings(){
   <div id="impMsg" class="small"></div></div>
   </div></div>`;
 }
-function readLogo(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=320,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/png'));URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function readLogo(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=800,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/png'));URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 
 /* ---------- editor ---------- */
 function nextNo(type,date){
@@ -445,7 +447,7 @@ function pageHtml(d,copy){
   const items=d.items.filter(i=>i.desc||+i.price);
   const showPrice=true;
   return `<div class="page" style="--n:${sig.length}">
-  <div class="top"><div class="co">${s.logo?`<img src="${esc(s.logo)}" alt="">`:''}<div><b>${esc(s.name||'ชื่อบริษัทของคุณ')}</b><div>${esc(s.address).replace(/\n/g,'<br>')}</div>
+  <div class="top"><div class="co">${s.logo?`<img src="${esc(s.logo)}" alt="" style="max-width:${(LOGO[s.logoSize]||LOGO.L)[0]}px;max-height:${(LOGO[s.logoSize]||LOGO.L)[1]}px">`:''}<div><b>${esc(s.name||'ชื่อบริษัทของคุณ')}</b><div>${esc(s.address).replace(/\n/g,'<br>')}</div>
   <div>${[s.taxId&&'เลขประจำตัวผู้เสียภาษี '+s.taxId,branchTxt(s.branch)].filter(Boolean).map(esc).join(' · ')}</div>
   <div>${[s.phone&&'โทร '+s.phone,s.email,s.website].filter(Boolean).map(esc).join(' · ')}</div></div></div>
   <div class="ttl"><h1>${title}</h1><div class="en">${en}</div>${copy?`<div class="orig">${copy}</div>`:''}</div></div>
@@ -501,7 +503,7 @@ document.addEventListener('click',async e=>{
   const ed=t.closest('[data-ed]');if(ed){const [c,id]=ed.dataset.ed.split(':');openRec(c,id);return}
   if(view==='settings'){
     if(t.id==='rmlogo'){S.settings.logo='';await putSettings();render();return}
-    if(t.id==='saveSet'){const s=S.settings;Object.assign(s,addrRead($('[data-addr=s]')));['name','taxId','branch','phone','email','website','signer','bank','footer'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.vatRate=+$('#s_vatRate').value||0;s.noDate=$('#s_noDate').checked;s.validDays=+$('#s_validDays').value||0;ORDER.forEach(k=>s.prefix[k]=$('#p_'+k).value.trim()||k);await putSettings();toast('บันทึกการตั้งค่าแล้ว');render();return}
+    if(t.id==='saveSet'){const s=S.settings;Object.assign(s,addrRead($('[data-addr=s]')));['name','taxId','branch','phone','email','website','signer','bank','footer'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.vatRate=+$('#s_vatRate').value||0;s.noDate=$('#s_noDate').checked;s.logoSize=$('#s_logoSize').value;s.validDays=+$('#s_validDays').value||0;ORDER.forEach(k=>s.prefix[k]=$('#p_'+k).value.trim()||k);await putSettings();toast('บันทึกการตั้งค่าแล้ว');render();return}
     if(t.id==='backup'){await saveFile('sales-docs-backup-'+today()+'.json',JSON.stringify(S,null,1));return}
   }
   if(view!=='edit')return;
