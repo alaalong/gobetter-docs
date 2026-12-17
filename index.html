@@ -127,7 +127,7 @@ table{border-collapse:collapse;width:100%}
 .page .pay{margin-top:10px;font-size:12.5px}
 #stage{position:fixed;left:-20000px;top:0}
 #printArea{display:none}
-@media print{@page{size:A4;margin:0}body{background:#fff}header,main,.toast,.dlg,#stage{display:none!important}#printArea{display:block}#printArea .page{break-after:page;min-height:296mm;width:210mm}}
+@media print{@page{size:A4;margin:0}body{background:#fff}header,main,.toast,.dlg,#stage{display:none!important}#printArea{display:block}#printArea .page{break-after:page;page-break-after:always;break-inside:avoid;height:1110px;min-height:0;width:794px;zoom:.9;margin:0 auto;overflow:hidden}#printArea .page:last-child{break-after:auto;page-break-after:auto}html,body{height:auto!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -534,7 +534,7 @@ function pageHtml(d,copy,o={}){
 
 function paginate(d,copy,labels){
   const st=$('#stage'),all=d.items.filter(i=>i.desc||+i.price).map((x,i)=>[x,i]),n=all.length;
-  const fits=o=>{st.innerHTML=pageHtml(d,copy,{...o,pg:9,pgs:9});const el=st.firstElementChild;el.style.minHeight='0';return el.offsetHeight<=1123};
+  const fits=o=>{st.innerHTML=pageHtml(d,copy,{...o,pg:9,pgs:9});const el=st.firstElementChild;el.style.minHeight='0';return el.offsetHeight<=1110};
   let out=[];
   if(!n||fits({items:all}))out=[{items:all}];
   else{let a=0;
