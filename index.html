@@ -124,6 +124,11 @@ table{border-collapse:collapse;width:100%}
 .page .pl{display:inline-flex;align-items:flex-end;gap:6px}.page .pl u{display:inline-block;border-bottom:1px dotted #333;height:1px;margin-bottom:4px}
 .page .paybox+.sig{margin-top:0;padding-top:10px}
 .page .stampw{display:flex;justify-content:flex-end;padding-top:6px}.page .stamp{width:190px;height:110px;border:1.5px dashed #888;border-radius:10px;display:grid;place-items:end center;padding-bottom:8px;color:#555;font-size:calc(13px*var(--fs,1))}
+.page .sig{position:relative}.page .stampov{position:absolute;bottom:62px;width:130px;height:130px;display:grid;place-items:center;pointer-events:none}
+.page .sig[style*="--n:3"] .stampov,.page .sig .stampov{right:auto;left:calc(100% - 100%/var(--n,2) + (100%/var(--n,2) - 130px)/2)}
+.page .stampov img{max-width:120px;max-height:120px;object-fit:contain;opacity:.85;transform:rotate(-6deg)}
+.page .stampov span{width:120px;height:90px;border:1.5px dashed #999;border-radius:10px;display:grid;place-items:center;color:#777;font-size:12px}
+.page .stamp.has{border:0}.page .stamp img{max-width:180px;max-height:110px;object-fit:contain}
 .page .pay{margin-top:10px;font-size:calc(12.5px*var(--fs,1))}
 #stage{position:fixed;left:-20000px;top:0}
 #printArea{display:none}
@@ -371,6 +376,8 @@ function vSettings(){
   <div class="g2">${inp('taxId','เลขประจำตัวผู้เสียภาษี 13 หลัก')}${inp('branch','สาขา (สำนักงานใหญ่ / เลขสาขา)')}</div>
   <div class="g2">${inp('phone','โทรศัพท์')}${inp('email','อีเมล')}</div>${inp('website','เว็บไซต์')}
   <div class="f"><label>โลโก้</label><div class="bar">${s.logo?`<img src="${esc(s.logo)}" alt="โลโก้" style="max-height:60px;max-width:140px;background:#fff;padding:4px;border-radius:6px">`:''}<input type="file" id="s_logo" accept="image/*" style="max-width:260px">${s.logo?'<button class="btn sm" id="rmlogo">ลบโลโก้</button>':''}</div>
+  <label>ตราประทับบริษัท (แนะนำไฟล์ PNG พื้นหลังโปร่งใส)</label><div class="bar">${s.stamp?`<img src="${esc(s.stamp)}" alt="ตราประทับ" style="max-height:70px;max-width:120px;background:#fff;padding:4px;border-radius:6px">`:''}<input type="file" id="s_stamp" accept="image/*" style="max-width:260px">${s.stamp?'<button class="btn sm" id="rmstamp">ลบตราประทับ</button>':''}</div>
+  <label class="chk"><input type="checkbox" id="s_stampDef" ${s.stampDefault!==false?'checked':''}>เอกสารใหม่แสดงตราประทับเป็นค่าเริ่มต้น</label>
   <label for="s_fontSize">ขนาดตัวอักษรบนเอกสาร</label><select id="s_fontSize" style="max-width:220px;margin-bottom:10px">${[['S','เล็ก'],['M','กลาง (แนะนำ)'],['L','ใหญ่ (แบบเดิม)']].map(([k,l])=>`<option value="${k}" ${(s.fontSize||'M')===k?'selected':''}>${l}</option>`).join('')}</select>
   <label for="s_logoSize">ขนาดโลโก้บนเอกสาร</label><select id="s_logoSize" style="max-width:220px">${Object.entries(LOGO).map(([k,v])=>`<option value="${k}" ${(s.logoSize||'L')===k?'selected':''}>${v[2]}</option>`).join('')}</select></div>
   </div></div>
@@ -400,7 +407,7 @@ function nextNo(type,date){
 }
 function blankDoc(type){
   const s=S.settings;
-  return{id:uid(),type,no:'',date:today(),customer:{name:'',address:'',taxId:'',branch:'',phone:'',contact:''},ref:'',items:[{desc:'',qty:1,unit:'',price:0}],discount:0,vatMode:'ex',vatRate:+s.vatRate||7,wht:0,note:s.footer||'',status:STAT[type][0],validDays:+s.validDays||30,credit:0,payMethod:'',combo:false,noDate:!!s.noDate,_new:true};
+  return{id:uid(),type,no:'',date:today(),customer:{name:'',address:'',taxId:'',branch:'',phone:'',contact:''},ref:'',items:[{desc:'',qty:1,unit:'',price:0}],discount:0,vatMode:'ex',vatRate:+s.vatRate||7,wht:0,note:s.footer||'',status:STAT[type][0],validDays:+s.validDays||30,credit:0,payMethod:'',combo:false,noDate:!!s.noDate,showStamp:s.stampDefault!==false,_new:true};
 }
 function convert(src,type){
   const d=blankDoc(type);
@@ -424,6 +431,7 @@ function vEdit(){
     <div class="card"><h3>ข้อมูลเอกสาร</h3>
       <div class="g2"><div class="f"><label for="e_no">เลขที่ (เว้นว่างเพื่อออกอัตโนมัติ)</label><input id="e_no" data-b="no"></div>
       <div class="f"><label for="e_date">วันที่ (ใช้ออกเลขที่)</label><input id="e_date" type="date" data-b="date"></div></div>
+      <label class="chk" style="margin:-2px 0 6px"><input type="checkbox" id="e_stamp" data-b="showStamp" data-c>แสดงตราประทับบริษัท${S.settings.stamp?"":" <span class=\"small\">(ยังไม่ได้อัปโหลดรูป จะเป็นกรอบว่าง)</span>"}</label>
       <label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="e_nodate" data-b="noDate" data-c>ไม่ลงวันที่บนเอกสาร (เว้นว่างไว้)</label>
       <div class="g2"><div class="f"><label for="e_ref">อ้างอิง (เช่น เลขใบเสนอราคา / PO)</label><input id="e_ref" data-b="ref"></div>
       <div class="f"><label for="e_status">สถานะ</label><select id="e_status" data-b="status">${STAT[d.type].map(s=>`<option>${s}</option>`).join('')}</select></div></div>
@@ -461,7 +469,7 @@ function vEdit(){
 }
 function rowHtml(i,n){return `<div class="it" data-i="${n}"><span class="no">${n+1}</span><input aria-label="รายละเอียด" list="plist" data-r="desc" value="${esc(i.desc)}"><input aria-label="จำนวน" type="number" step="any" data-r="qty" value="${esc(i.qty)}"><input aria-label="หน่วย" data-r="unit" value="${esc(i.unit)}"><input aria-label="ราคาต่อหน่วย" type="number" step="0.01" data-r="price" value="${esc(i.price)}"><button class="x" aria-label="ลบรายการ" data-delrow="${n}">×</button></div>`}
 function fillEdit(){
-  const d=cur;
+  const d=cur;if(d.showStamp===undefined)d.showStamp=d.type==='RC';
   document.querySelectorAll('#form [data-b]').forEach(el=>{const v=d[el.dataset.b];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''});
   document.querySelectorAll('#form [data-c-f]').forEach(el=>el.value=d.customer[el.dataset.cF]||'');
   drawRows();upd();
@@ -484,6 +492,8 @@ function logoImg(s){const [mw,mh]=LOGO[s.logoSize]||LOGO.L;let st=`max-width:${m
   return `<img src="${esc(s.logo)}" alt="" style="${st}">`}
 let copyMode=null;
 function copyLabels(){const m=copyMode||(S.settings.withCopy===false?'o':'b');return m==='o'?['ต้นฉบับ']:m==='c'?['สำเนา']:['ต้นฉบับ','สำเนา']}
+const stampOn=d=>d.showStamp??(d.type==='RC');
+function stampOv(d,s){if(!stampOn(d))return'';return `<div class="stampov">${s.stamp?`<img src="${esc(s.stamp)}" alt="">`:'<span>ตราประทับบริษัท</span>'}</div>`}
 function payBox(d){
   const pm=d.payMethod==='โอนเงิน'?'เงินโอน':d.payMethod;
   const bx=l=>`<span class="pb"><i>${pm===l?'✓':''}</i>${l}</span>`;
@@ -529,8 +539,8 @@ function pageHtml(d,copy,o={}){
   ${c.wht?`<tr><td>หัก ณ ที่จ่าย ${esc(d.wht)}%</td><td>${money(c.wht)}</td></tr><tr><td><b>ยอดชำระสุทธิ</b></td><td><b>${money(c.net)}</b></td></tr>`:''}</table></div>`:''}
   ${d.note?`<div class="rem"><b>หมายเหตุ</b><br>${esc(d.note)}</div>`:''}
   ${tax?`<div class="rcv">ได้รับของตามรายการข้างบนไว้ถูกต้องเรียบร้อยแล้ว<br><span>Received the above goods in good order and condition</span></div>
-  <div class="sig" style="--n:3;margin-top:0;padding-top:4px">${[['ผู้รับของ','Receiver By'],['ผู้ส่งของ','Delivery By'],['ผู้มีอำนาจลงนาม',"Authorized's Signature"]].map(x=>`<section><div></div>${x[0]}<br><span class="en2">${x[1]}</span><br>วันที่ ......../......../........</section>`).join('')}</div>`:
-  (d.type==='RC'?payBox(d)+'<div class="stampw"><div class="stamp">ตราประทับบริษัท</div></div>':`<div class="sig">${sig.map((x,i)=>`<section><div>${i===0&&s.signer?'':''}</div>(${i===0&&s.signer?esc(s.signer):'.................................................'})<br>${x}<br>วันที่ ......../......../........</section>`).join('')}</div>`)}`:`<div class="more">มีต่อหน้าถัดไป</div>`}
+  <div class="sig" style="--n:3;margin-top:0;padding-top:4px">${[['ผู้รับของ','Receiver By'],['ผู้ส่งของ','Delivery By'],['ผู้มีอำนาจลงนาม',"Authorized's Signature"]].map(x=>`<section><div></div>${x[0]}<br><span class="en2">${x[1]}</span><br>วันที่ ......../......../........</section>`).join('')}${stampOv(d,s)}</div>`:
+  (d.type==='RC'?payBox(d)+(stampOn(d)?`<div class="stampw"><div class="stamp${s.stamp?' has':''}">${s.stamp?`<img src="${esc(s.stamp)}" alt="">`:'ตราประทับบริษัท'}</div></div>`:''):`<div class="sig">${sig.map((x,i)=>`<section><div>${i===0&&s.signer?'':''}</div>(${i===0&&s.signer?esc(s.signer):'.................................................'})<br>${x}<br>วันที่ ......../......../........</section>`).join('')}${stampOv(d,s)}</div>`)}`:`<div class="more">มีต่อหน้าถัดไป</div>`}
   </div>`;
 }
 
@@ -592,8 +602,9 @@ document.addEventListener('click',async e=>{
   const ad=t.closest('[data-add]');if(ad){openRec(ad.dataset.add);return}
   const ed=t.closest('[data-ed]');if(ed){const [c,id]=ed.dataset.ed.split(':');openRec(c,id);return}
   if(view==='settings'){
+    if(t.id==='rmstamp'){S.settings.stamp='';await putSettings();render();return}
     if(t.id==='rmlogo'){S.settings.logo='';await putSettings();render();return}
-    if(t.id==='saveSet'){const s=S.settings;Object.assign(s,addrRead($('[data-addr=s]')));['name','taxId','branch','phone','email','website','signer','bank','footer'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.vatRate=+$('#s_vatRate').value||0;s.noDate=$('#s_noDate').checked;s.withCopy=$('#s_withCopy').checked;s.logoSize=$('#s_logoSize').value;s.fontSize=$('#s_fontSize').value;s.validDays=+$('#s_validDays').value||0;ORDER.forEach(k=>s.prefix[k]=$('#p_'+k).value.trim()||k);await putSettings();toast('บันทึกการตั้งค่าแล้ว');render();return}
+    if(t.id==='saveSet'){const s=S.settings;Object.assign(s,addrRead($('[data-addr=s]')));['name','taxId','branch','phone','email','website','signer','bank','footer'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.vatRate=+$('#s_vatRate').value||0;s.noDate=$('#s_noDate').checked;s.withCopy=$('#s_withCopy').checked;s.logoSize=$('#s_logoSize').value;s.fontSize=$('#s_fontSize').value;s.stampDefault=$('#s_stampDef').checked;s.validDays=+$('#s_validDays').value||0;ORDER.forEach(k=>s.prefix[k]=$('#p_'+k).value.trim()||k);await putSettings();toast('บันทึกการตั้งค่าแล้ว');render();return}
     if(t.id==='backup'){await saveFile('sales-docs-backup-'+today()+'.json',JSON.stringify(S,null,1));return}
   }
   if(view!=='edit')return;
@@ -630,6 +641,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.closest('[data-addr]')){addrEvent(e);return}
+  if(t.id==='s_stamp'&&t.files[0]){try{S.settings.stamp=await readLogo(t.files[0]);await putSettings();toast('บันทึกตราประทับแล้ว');render()}catch(err){toast('อ่านไฟล์รูปไม่ได้')}}
   if(t.id==='s_logo'&&t.files[0]){try{S.settings.logo=await readLogo(t.files[0]);await putSettings();toast('บันทึกโลโก้แล้ว');render()}catch(err){toast('อ่านไฟล์รูปไม่ได้')}}
   if(t.id==='e_copies'){copyMode=t.value;return}
   if(t.id==='imp'&&t.files[0]){await importFile(t.files[0]);t.value=''}
